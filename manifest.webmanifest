@@ -1,7 +1,7 @@
 {
   "name": "워해머 팀전 로스터",
   "short_name": "팀전 로스터",
-  "description": "워해머 40K 팀전 중부권팀 로스터",
+  "description": "워해머 40K 팀전 로스터",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

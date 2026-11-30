@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>워해머 팀전 로스터</title>
-<meta name="description" content="워해머 40K 팀전 중부권팀 로스터">
+<meta name="description" content="워해머 40K 팀전 로스터">
 <meta name="theme-color" content="#111417">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -759,11 +759,11 @@ function detectFaction(r){
 /* 저장: 이 기기(브라우저)에만 보관 */
 const STORE="wh40k-roster-v2",OLD_STORE="wh40k-team-roster",HOME="home";
 const M1={"Jarry Goon":"recon","BIOS":"assets","정훈":"purge","최진혁":"hold"};
-const homeDefaults=()=>({id:HOME,name:"중부권팀",edited:false,players:P.map((p,i)=>({id:"d"+i,name:p.name,faction:p.faction,mission:M1[p.name]||"",text:p.text}))});
+const homeDefaults=()=>({id:HOME,name:"본인팀",edited:false,players:P.map((p,i)=>({id:"d"+i,name:p.name,faction:p.faction,mission:M1[p.name]||"",text:p.text}))});
 const S={teams:[],t:0,i:0,mode:"view",draft:null,confirm:null,renaming:false};
 const team=()=>S.teams[S.t];
 function load(){
-  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));return}}}catch(e){}
+  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.teams.forEach(x=>{if(x.id===HOME&&x.name==="중부권팀"&&!x.renamed)x.name="본인팀"});S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));return}}}catch(e){}
   const home=homeDefaults();
   try{const old=localStorage.getItem(OLD_STORE);if(old){const d=JSON.parse(old);if(d&&Array.isArray(d.players)){home.players=d.players;home.edited=true}}}catch(e){}
   S.teams=[home];S.t=0;
@@ -792,16 +792,18 @@ function renderTools(){
   const tm=team(),home=tm.id===HOME;
   if(S.renaming){
     $("#tools").innerHTML=`<form id="rf" class="rf"><input id="r-name" value="${esc(tm.name)}" aria-label="팀 이름" maxlength="30"><button class="btn primary sm" type="submit">저장</button><button class="btn ghost sm" type="button" data-act="cancelrename">취소</button></form>`;
-    $("#rf").addEventListener("submit",e=>{e.preventDefault();const v=$("#r-name").value.trim();if(!v){toast("팀 이름을 입력하세요");return}tm.name=v;S.renaming=false;save();render()});
+    $("#rf").addEventListener("submit",e=>{e.preventDefault();const v=$("#r-name").value.trim();if(!v){toast("팀 이름을 입력하세요");return}tm.name=v;tm.renamed=true;S.renaming=false;save();render()});
     $("#r-name").focus();$("#r-name").select();return;
   }
   const canShare=!!(navigator.canShare&&window.File&&navigator.canShare({files:[new File(["x"],"x.json",{type:"application/json"})]}));
-  $("#tools").innerHTML=`
+  $("#tools").innerHTML=home?`
     <button class="btn sm" data-act="new" type="button">+ 인원 추가</button>
     <label class="btn sm file">로스터 파일 넣기<input id="file" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label>
     <button class="btn sm" data-act="export" type="button" ${tm.players.length?"":"disabled"}>팀 내보내기</button>
     ${canShare&&tm.players.length?`<button class="btn sm" data-act="share" type="button">공유</button>`:""}
-    ${home?"":`<span class="sp"></span><button class="btn ghost sm" data-act="rename" type="button">이름 바꾸기</button><button class="btn danger sm" data-act="delteam" type="button">${S.confirm==="delteam"?"정말 팀 삭제":"팀 삭제"}</button>`}`;
+    <span class="sp"></span><button class="btn ghost sm" data-act="rename" type="button">팀 이름 바꾸기</button>`:`
+    <label class="btn sm file">로스터 파일 넣기<input id="file" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label>
+    <span class="sp"></span><button class="btn ghost sm" data-act="rename" type="button">팀 이름 바꾸기</button><button class="btn danger sm" data-act="delteam" type="button">${S.confirm==="delteam"?"정말 팀 삭제":"팀 삭제"}</button>`;
   $("#file").addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)importFiles(fs)});
 }
 function renderIndex(){
@@ -956,7 +958,7 @@ document.addEventListener("click",e=>{
   if(a==="share"){shareTeam();return}
   if(a==="reset"){
     if(S.confirm!=="reset"){arm("reset",renderFoot);return}
-    S.teams[S.teams.findIndex(x=>x.id===HOME)]=homeDefaults();S.confirm=null;
+    {const k=S.teams.findIndex(x=>x.id===HOME),o=S.teams[k],h=homeDefaults();h.name=o.name;h.renamed=o.renamed;S.teams[k]=h}S.confirm=null;
     if(save()){select(S.t,0,false);toast("기본 로스터로 되돌렸습니다")}
   }
 });
