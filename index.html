@@ -200,6 +200,30 @@ header.top h1{min-width:0}
 .bpv{font:600 15px var(--f-display);font-variant-numeric:tabular-nums}.bpv b{font-size:18px}
 .bpv.muted{color:var(--mute);font-weight:500}
 .bpd{font-size:11.5px;color:var(--mute)}
+.backbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.backbar .sp{flex:1}
+.btn.save span{font:500 11px var(--f-body);opacity:.85;margin-left:6px}
+.hhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.hhead h2{font:700 24px var(--f-display);margin:0}
+.resume{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px dashed var(--mute);border-radius:4px;padding:12px 14px;margin-bottom:18px;font-size:14px}
+.resume b{display:block}.resume span{color:var(--mute);overflow-wrap:anywhere}
+.label{font:500 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.mcard{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0;border-top:3px solid var(--line)}
+.mcard:hover{border-color:var(--mute)}
+.mcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mcard.win{border-top-color:var(--m-hold-ink)}.mcard.lose{border-top-color:var(--accent)}.mcard.tie{border-top-color:var(--brass)}
+.mt{font:700 17px var(--f-display);overflow-wrap:anywhere}.mt i,.shd i{font-style:normal;color:var(--mute);font-weight:500}
+.ms{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.ms b{font:700 32px/1 var(--f-display)}.ms em{font-style:normal;color:var(--mute)}
+.md{font-size:12.5px;color:var(--mute)}
+.res{font:700 12px var(--f-body);padding:2px 8px;border-radius:2px;margin-left:auto;background:var(--chip);color:var(--ink)}
+.res.win{background:var(--m-hold);color:var(--m-hold-ink)}.res.lose{background:var(--m-purge);color:var(--m-purge-ink)}.res.tie{background:var(--m-assets);color:var(--m-assets-ink)}
+.shd{margin-bottom:12px}.shd h2{font:700 22px var(--f-display);margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}.shd h2 .res{margin-left:0}
+.match.ro .bp.ro{border-top:1px solid var(--line);padding-top:8px}
+.cand.ro{display:flex;gap:8px;align-items:center}
+.mchip.big{font-size:13.5px;padding:4px 10px;white-space:normal}
+.memo.ro p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:3px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -207,8 +231,12 @@ header.top h1{min-width:0}
 <div class="wrap">
   <header class="top">
     <h1><small>Warhammer 40,000 · 팀전</small>WH40K Team Event</h1>
-    <button class="btn mode" id="modeBtn" type="button">게임 모드</button>
+    <button class="btn mode" id="modeBtn" type="button" hidden>게임 모드</button>
   </header>
+  <section id="home" class="home" aria-label="매칭 목록"></section>
+  <section id="saved" class="saved" hidden aria-label="저장된 매칭"></section>
+  <div id="work" hidden>
+  <div class="backbar"><button class="btn ghost sm" data-act="home" type="button">← 매칭 목록</button><span class="sp"></span><button class="btn primary sm save" id="saveBtn" data-act="savematch" type="button">매칭 저장</button></div>
   <section id="game" class="game" hidden aria-label="게임 모드"></section>
   <div id="viewer">
   <div class="teams" role="tablist" aria-label="팀 선택" id="teams"></div>
@@ -220,6 +248,7 @@ header.top h1{min-width:0}
     </table>
   </section>
   <main id="detail" class="sheet" aria-live="polite"></main>
+  </div>
   </div>
   <footer class="foot" id="foot"></footer>
 </div>
@@ -326,16 +355,16 @@ function dropOldDefaults(home){
   home.players=home.players.filter(p=>!OLD_DEFAULTS.some(([id,name,h])=>p.id===id&&p.name===name&&textHash(p.text)===h));
   delete home.edited;
 }
-const S={teams:[],t:0,i:0,mode:"view",draft:null,confirm:null,renaming:false,view:"roster",games:{},gTeam:null,gTab:"strat"};
+const S={teams:[],t:0,i:0,mode:"view",draft:null,confirm:null,renaming:false,view:"roster",games:{},gTeam:null,gTab:"strat",screen:"home",saved:[],savedId:null,sTab:"score",sTeam:"home",sI:0};
 const team=()=>S.teams[S.t];
 function load(){
-  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.teams.forEach(x=>{if(x.id===HOME){if(x.name==="중부권팀"&&!x.renamed)x.name="본인팀";dropOldDefaults(x)}});S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));S.games=(d.games&&typeof d.games==="object")?d.games:{};S.view=d.view==="game"?"game":"roster";S.gTeam=d.gTeam||null;S.gTab=d.gTab==="score"?"score":"strat";return}}}catch(e){}
+  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.teams.forEach(x=>{if(x.id===HOME){if(x.name==="중부권팀"&&!x.renamed)x.name="본인팀";dropOldDefaults(x)}});S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));S.games=(d.games&&typeof d.games==="object")?d.games:{};S.view=d.view==="game"?"game":"roster";S.gTeam=d.gTeam||null;S.gTab=d.gTab==="score"?"score":"strat";S.saved=Array.isArray(d.saved)?d.saved:[];return}}}catch(e){}
   const home=homeDefaults();
   try{const old=localStorage.getItem(OLD_STORE);if(old){const d=JSON.parse(old);if(d&&Array.isArray(d.players)){home.players=d.players;dropOldDefaults(home)}}}catch(e){}
   S.teams=[home];S.t=0;
 }
 function save(){
-  try{localStorage.setItem(STORE,JSON.stringify({teams:S.teams,t:S.t,games:S.games,view:S.view,gTeam:S.gTeam,gTab:S.gTab,savedAt:Date.now()}));return true}
+  try{localStorage.setItem(STORE,JSON.stringify({teams:S.teams,t:S.t,games:S.games,view:S.view,gTeam:S.gTeam,gTab:S.gTab,saved:S.saved,savedAt:Date.now()}));return true}
   catch(e){toast("저장하지 못했습니다. 브라우저 저장 공간 설정을 확인하세요.");return false}
 }
 const touched=()=>{};
@@ -393,17 +422,20 @@ function renderDetail(){
   if(S.mode!=="view"){el.innerHTML=renderEditor();bindEditor();return}
   const p=team().players[S.i];
   if(!p){el.innerHTML=`<div class="empty">${team().id===HOME?"아직 본인팀 로스터가 없습니다. 위의 \"+ 인원 추가\"로 리스트 빌더에서 내보낸 텍스트를 붙여넣거나, \"로스터 파일 넣기\"로 팀 파일을 넣으세요.":"상대팀이 보내준 로스터 파일(.json)이나 리스트 빌더에서 내보낸 텍스트 파일(.txt)을 \"로스터 파일 넣기\"로 넣으면 로스터와 병력 전개를 볼 수 있습니다."}</div>`;return}
+  el.innerHTML=rosterBody(p,`<div class="acts"><button class="btn" data-act="edit" type="button">수정</button><button class="btn danger" data-act="del" type="button">${S.confirm==="del"?"정말 삭제":"삭제"}</button></div>`);
+}
+function rosterBody(p,acts){
   const r=parse(p.text);
   const secs=r.sections.map(s=>{
     const body=s.items.map(it=>it.units?`<div class="group"><span class="gl">${esc(it.label)} · ${sum([it])}pt</span>${it.units.map(unitCard).join("")}</div>`:unitCard(it)).join("");
     return `<section class="sec"><h3><span>${esc(s.name)}</span><span>${sum(s.items)}pt</span></h3><div class="units">${body}</div></section>`;
-  }).join("")||`<div class="empty">로스터 내용이 비어 있습니다. "수정"을 눌러 로스터 텍스트를 붙여넣으세요.</div>`;
-  el.innerHTML=`
+  }).join("")||`<div class="empty">로스터 내용이 비어 있습니다.</div>`;
+  return `
     <div class="shead">
       <div><div class="who">${esc(p.name)} · ${esc(facOf(p))}</div><h2>${esc(r.title||"로스터 없음")}</h2></div>
       <div class="total">${r.total??"—"}<span>POINTS</span></div>
       <div class="meta"><span class="ml">${DISP}</span>${chip(p.mission)}${r.sub.length?`<span>${esc(r.sub.join(" · "))}</span>`:""}${r.detachment?`<span>${esc(r.detachment)}</span>`:""}${r.size?`<span>${esc(r.size)}</span>`:""}</div>
-      <div class="acts"><button class="btn" data-act="edit" type="button">수정</button><button class="btn danger" data-act="del" type="button">${S.confirm==="del"?"정말 삭제":"삭제"}</button></div>
+      ${acts||""}
     </div>${secs}`;
 }
 function renderEditor(){
@@ -490,11 +522,13 @@ async function importFiles(files){
 }
 
 function renderFoot(){
+  if(S.screen==="home"){$("#foot").innerHTML=`<span>저장한 매칭과 로스터는 이 기기에만 보관되고, 앱을 껐다 켜도 남아 있습니다.</span>`;return}
+  if(S.screen==="saved"){$("#foot").innerHTML=`<span>저장된 매칭은 저장한 시점의 로스터와 결과를 그대로 보여줍니다. 고치려면 "이어서 수정"을 누르세요.</span>`;return}
   if(S.view==="game"){$("#foot").innerHTML=`<span>전략과 점수는 이 기기에만 저장되고, 앱을 껐다 켜도 유지됩니다. 다른 사람에게는 "이미지로 내보내기"로 보내세요.</span>`;return}
   const tm=team();
   $("#foot").innerHTML=`<span>${tm.id===HOME?"로스터는 이 기기에만 저장됩니다. 다른 사람과 나누려면 \"팀 내보내기\"로 파일을 보내세요.":"상대팀 로스터는 이 기기에만 저장됩니다."}</span>`;
 }
-function render(){renderTeams();renderTools();renderIndex();renderDetail();renderFoot()}
+function render(){renderTeams();renderTools();renderIndex();renderDetail();renderFoot();if(typeof updateSaveBtn==="function")updateSaveBtn()}
 function select(t,i,push){
   S.t=Math.max(0,Math.min(S.teams.length-1,t|0));
   S.i=Math.max(0,Math.min(team().players.length-1,i|0));
@@ -544,12 +578,13 @@ const oppTeams=()=>S.teams.filter(x=>x.id!==HOME);
 const curOpp=()=>oppTeams().find(o=>o.id===S.gTeam);
 function setView(v,push){
   S.view=v==="game"?"game":"roster";
+  if(S.screen!=="work")showScreen("work");
   document.body.dataset.view=S.view;
   $("#viewer").hidden=S.view!=="roster";$("#game").hidden=S.view!=="game";
   const mb=$("#modeBtn");mb.textContent=S.view==="game"?"로스터 뷰어":"게임 모드";
   mb.setAttribute("aria-label",S.view==="game"?"로스터 뷰어로 전환":"게임 모드로 전환");
   if(S.view==="game")renderGame();else render();
-  renderFoot();save();
+  renderFoot();updateSaveBtn();save();
   if(push){const h=S.view==="game"?"#game":`#t${S.t}-${S.i+1}`;if(location.hash!==h)history.replaceState(null,"",h)}
 }
 /* 상대팀별 저장 구조: strat[상대선수] = {c:[1순위,2순위,3순위], memo}, match[상대선수] = {our, vpO, vpT} */
@@ -577,13 +612,13 @@ function battlePoints(a,b){
   return a>=b?[w,20-w]:[20-w,w];
 }
 const vpVal=v=>{const n=String(v??"").trim();return n===""?"":String(Math.max(0,Math.min(999,Math.round(+n)||0)))};
-function totals(opp){
-  const g=gameOf(opp);let bo=0,bt=0,vo=0,vt=0,n=0;
+function totals(opp,g=gameOf(opp)){
+ let bo=0,bt=0,vo=0,vt=0,n=0;
   for(const op of opp.players){const m=g.match[op.id];const r=m&&battlePoints(m.vpO,m.vpT);if(!r)continue;bo+=r[0];bt+=r[1];vo+=+m.vpO;vt+=+m.vpT;n++}
   return {bo,bt,vo,vt,n};
 }
-function scoreboard(home,opp){
-  const {bo,bt,vo,vt,n}=totals(opp);
+function scoreboard(home,opp,g){
+  const {bo,bt,vo,vt,n}=totals(opp,g||gameOf(opp));
   const lead=!n?"점수를 입력하면 합계가 계산됩니다":bo===bt?"동점":(bo>bt?`${esc(home.name)} ${bo-bt}BP 앞섬`:`${esc(opp.name)} ${bt-bo}BP 앞섬`);
   return `<div class="sb${n?(bo>bt?" win":bo<bt?" lose":" tie"):""}">
     <div class="sbt"><span class="sbn">${esc(home.name)}</span><span class="sbn r">${esc(opp.name)}</span></div>
@@ -615,6 +650,7 @@ function renderGame(){
       <div class="gempty-act"><button class="btn" data-act="toviewer" type="button">로스터 뷰어로 가기</button></div></div></div>`;return;
   }
   g.innerHTML=nav+tabs+(S.gTab==="score"?scoreHTML(home,opp,game):stratHTML(home,opp,game));
+  updateSaveBtn();
 }
 function stratHTML(home,opp,game){
   const cards=opp.players.map((op,k)=>{
@@ -765,20 +801,20 @@ function drawChip(x,id,X,Y){
   x.fillStyle=bg;rrect(x,X,Y,w,36,4);x.fill();x.fillStyle=fg;x.textBaseline="middle";x.fillText(m?m.ko:"미정",X+12,Y+19);x.textBaseline="alphabetic";return w;
 }
 const today=()=>{const d=new Date();return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`};
-async function drawImage(kind,home,opp){
+async function drawImage(kind,home,opp,game=gameOf(opp),when=Date.now()){
   await fontsReady();
   const W=1080,P=56,IN=28,c=document.createElement("canvas");c.width=W;c.height=12000;
-  const x=c.getContext("2d"),game=gameOf(opp);
+  const x=c.getContext("2d");
   x.fillStyle=IMG.bg;x.fillRect(0,0,W,c.height);
   let y=P;
   x.fillStyle=IMG.mute;x.font=`500 22px ${FM}`;x.fillText(`WH40K TEAM EVENT · ${kind==="score"?"점수 계산":"전략"}`,P,y+20);y+=48;
   x.fillStyle=IMG.ink;x.font=`700 52px ${FD}`;
   for(const l of wrapText(x,`${home.name} vs ${opp.name}`,W-2*P)){x.fillText(l,P,y+46);y+=62}
-  x.fillStyle=IMG.mute;x.font=`400 22px ${FB}`;x.fillText(today(),P,y+24);y+=44;
+  x.fillStyle=IMG.mute;x.font=`400 22px ${FB}`;x.fillText(fmtDate(when).slice(0,10),P,y+24);y+=44;
   x.fillStyle=IMG.line;x.fillRect(P,y,W-2*P,2);y+=28;
 
   if(kind==="score"){
-    const t=totals(opp),h=210;
+    const t=totals(opp,game),h=210;
     x.fillStyle=IMG.panel;rrect(x,P,y,W-2*P,h,8);x.fill();
     x.fillStyle=!t.n?IMG.line:t.bo>t.bt?"#7CC08B":t.bo<t.bt?IMG.accent:IMG.brass;x.fillRect(P,y,W-2*P,5);
     x.font=`600 26px ${FD}`;x.fillStyle=IMG.mute;x.fillText(fit(x,home.name,420),P+IN,y+50);
@@ -793,7 +829,7 @@ async function drawImage(kind,home,opp){
     x.textAlign="left";y+=h+20;
     const colW=330,cx=W/2;
     opp.players.forEach((op,k)=>{
-      const m=game.match[op.id]||{},our=homeTeam().players.find(hh=>hh.id===m.our),r=battlePoints(m.vpO,m.vpT),rh=132;
+      const m=game.match[op.id]||{},our=home.players.find(hh=>hh.id===m.our),r=battlePoints(m.vpO,m.vpT),rh=132;
       x.fillStyle=IMG.panel;rrect(x,P,y,W-2*P,rh,8);x.fill();
       if(r&&r[0]!==r[1]){x.fillStyle=IMG.accent;r[0]>r[1]?x.fillRect(P,y+12,5,rh-24):x.fillRect(W-P-5,y+12,5,rh-24)}
       x.font=`500 18px ${FM}`;x.fillStyle=IMG.mute;x.fillText(`매칭 ${k+1}`,P+IN,y+34);
@@ -822,7 +858,7 @@ async function drawImage(kind,home,opp){
       x.font=`400 21px ${FB}`;x.fillStyle=IMG.mute;x.fillText(fit(x,fac,chipX-(P+IN+nameW+16)-14),P+IN+nameW+16,yy+32);
       yy+=44+10;
       [0,1,2].forEach(r=>{
-        const pl=homeTeam().players.find(hh=>hh.id===st.c[r]);
+        const pl=home.players.find(hh=>hh.id===st.c[r]);
         const bg=[IMG.accent,IMG.brass,"#3A434C"][r];
         x.fillStyle=bg;rrect(x,P+IN,yy,84,36,4);x.fill();
         x.fillStyle=r===2?IMG.ink:"#141210";x.font=`700 20px ${FB}`;x.textAlign="center";x.fillText(`${r+1}순위`,P+IN+42,yy+25);x.textAlign="left";
@@ -843,26 +879,179 @@ async function drawImage(kind,home,opp){
   return out;
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
-async function exportImage(share){
-  const opp=curOpp();if(!opp||!opp.players.length){toast("내보낼 내용이 없습니다");return}
+async function exportImage(share,kind=S.gTab,home=homeTeam(),opp=curOpp(),game,when){
+  if(!opp||!opp.players.length){toast("내보낼 내용이 없습니다");return}
   toast("이미지를 만드는 중…");
-  const canvas=await drawImage(S.gTab,homeTeam(),opp);
+  const canvas=await drawImage(kind,home,opp,game||gameOf(opp),when||Date.now());
   const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
   const tag=opp.name.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
-  const name=`WH40K-${S.gTab==="score"?"score":"strategy"}-${tag?tag+"-":""}${ymd()}.png`;
+  const name=`WH40K-${kind==="score"?"score":"strategy"}-${tag?tag+"-":""}${ymd()}.png`;
   if(share){
     try{await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:name});return}
     catch(e){if(e&&e.name==="AbortError")return}
   }
-  saveBlob(blob,name);toast(`${S.gTab==="score"?"점수":"전략"} 이미지를 저장했습니다`);
+  saveBlob(blob,name);toast(`${kind==="score"?"점수":"전략"} 이미지를 저장했습니다`);
 }
 
+/* ---------- 매칭 목록 · 매칭 저장 · 저장된 매칭 보기 ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o||null));
+const fmtDate=ts=>{const d=new Date(ts);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const canShareImg=()=>!!(navigator.canShare&&window.File&&navigator.canShare({files:[new File(["x"],"x.png",{type:"image/png"})]}));
+function showScreen(name,push){
+  S.screen=name==="saved"?"saved":name==="work"?"work":"home";
+  $("#home").hidden=S.screen!=="home";$("#work").hidden=S.screen!=="work";$("#saved").hidden=S.screen!=="saved";
+  $("#modeBtn").hidden=S.screen!=="work";
+  if(S.screen==="home")renderHome();
+  if(S.screen==="saved")renderSaved();
+  if(S.screen==="work")updateSaveBtn();
+  renderFoot();
+  if(push){
+    const h=S.screen==="saved"?`#m-${S.savedId}`:S.screen==="work"?(S.view==="game"?"#game":`#t${S.t}-${S.i+1}`):"";
+    if(location.hash!==h)history.replaceState(null,"",h||location.pathname+location.search);
+  }
+}
+/* 작업 중인 화면에서 저장할 상대팀: 게임 모드면 선택한 상대, 로스터 뷰어면 보고 있는 상대팀 */
+function workOpp(){
+  if(S.view==="roster"&&team()&&team().id!==HOME)return team();
+  return curOpp()||oppTeams()[0]||null;
+}
+function updateSaveBtn(){
+  const b=$("#saveBtn");if(!b)return;const opp=workOpp();
+  const saved=opp&&gameOf(opp).savedId&&S.saved.some(m=>m.id===gameOf(opp).savedId);
+  b.innerHTML=opp?`${saved?"매칭 업데이트":"매칭 저장"}<span>vs ${esc(opp.name)}</span>`:"매칭 저장";
+  b.disabled=!opp;
+}
+function saveMatch(){
+  const opp=workOpp();
+  if(!opp){toast("상대팀이 없습니다. 먼저 상대팀을 추가하세요.");return}
+  if(!opp.players.length){toast(`${opp.name}에 로스터가 없습니다. 로스터 파일을 먼저 넣으세요.`);return}
+  flushGame();
+  const home=homeTeam(),g=gameOf(opp),t=totals(opp);
+  const exist=g.savedId&&S.saved.find(m=>m.id===g.savedId);
+  const rec={id:exist?exist.id:"m"+rid(),createdAt:exist?exist.createdAt:Date.now(),savedAt:Date.now(),
+    home:{name:home.name,players:clone(home.players)},opp:{name:opp.name,players:clone(opp.players)},
+    strat:clone(g.strat)||{},match:clone(g.match)||{},bo:t.bo,bt:t.bt,n:t.n};
+  if(exist)S.saved[S.saved.indexOf(exist)]=rec;else S.saved.unshift(rec);
+  g.savedId=rec.id;
+  if(save()){S.savedId=rec.id;S.sTab="score";S.sTeam="home";S.sI=0;showScreen("saved",true);window.scrollTo(0,0);toast(exist?"저장된 매칭을 업데이트했습니다":"매칭을 저장했습니다")}
+}
+function newMatch(){
+  let n=1;while(S.teams.some(x=>x.name==="상대팀 "+n))n++;
+  S.teams.push({id:"t"+rid(),name:"상대팀 "+n,players:[]});
+  S.gTeam=S.teams[S.teams.length-1].id;save();
+  showScreen("work");select(S.teams.length-1,0,false);setView("roster",true);window.scrollTo(0,0);
+  toast("상대팀이 보내준 로스터 파일을 \"로스터 파일 넣기\"로 넣으세요");
+}
+const resultOf=m=>!m.n?{cls:"none",label:"점수 없음"}:m.bo>m.bt?{cls:"win",label:"승"}:m.bo<m.bt?{cls:"lose",label:"패"}:{cls:"tie",label:"무"};
+function renderHome(){
+  const opps=oppTeams();
+  const resume=opps.length?`<div class="resume"><div><b>작업 중인 매칭</b><span>${opps.map(o=>`vs ${esc(o.name)}`).join(" · ")}</span></div><button class="btn sm" data-act="resume" type="button">이어서 하기</button></div>`:"";
+  const list=S.saved.slice().sort((a,b)=>b.savedAt-a.savedAt).map(m=>{const r=resultOf(m);return `<button class="mcard ${r.cls}" data-open="${m.id}" type="button">
+      <span class="mt">${esc(m.home.name)} <i>vs</i> ${esc(m.opp.name)}</span>
+      <span class="ms"><b>${m.n?m.bo:"—"}</b><em>:</em><b>${m.n?m.bt:"—"}</b><span class="res ${r.cls}">${r.label}</span></span>
+      <span class="md">${fmtDate(m.savedAt)} · ${m.opp.players.length}명 · 점수 입력 ${m.n}/${m.opp.players.length}</span>
+    </button>`}).join("");
+  $("#home").innerHTML=`<div class="hhead"><h2>매칭</h2><button class="btn primary" data-act="newmatch" type="button">+ 매칭 추가</button></div>
+    ${resume}
+    <p class="label">저장한 매칭 · ${S.saved.length}</p>
+    <div class="mlist">${list||`<div class="empty">아직 저장한 매칭이 없습니다. "+ 매칭 추가"로 상대팀 로스터를 넣고, 전략과 점수를 정리한 뒤 "매칭 저장"을 누르면 여기에 쌓입니다.</div>`}</div>`;
+}
+function savedGame(m){return {strat:m.strat||{},match:m.match||{}}}
+function renderSaved(){
+  const m=S.saved.find(x=>x.id===S.savedId);if(!m){showScreen("home",true);return}
+  S.sTab=["score","strat","roster"].includes(S.sTab)?S.sTab:"score";
+  const home=m.home,opp=m.opp,game=savedGame(m),hp=id=>home.players.find(p=>p.id===id);
+  let body="";
+  if(S.sTab==="score"){
+    body=scoreboard(home,opp,game)+`<div class="matches">${opp.players.map((op,k)=>{
+      const mm=game.match[op.id]||{},our=hp(mm.our),r=battlePoints(mm.vpO,mm.vpT);
+      return `<article class="match ro${our?" set":""}">
+        <div class="mhead"><span class="mno">매칭 ${k+1}</span></div>
+        <div class="mrow">
+          <div class="side ours"><span class="lab">${esc(home.name)}</span><b class="oname">${our?esc(our.name):`<span class="muted">미정</span>`}</b><div class="fx">${our?pInfo(our):""}</div>${our?chip(our.mission):""}</div>
+          <div class="vs">VS</div>
+          <div class="side theirs"><span class="lab">${esc(opp.name)}</span><b class="oname">${esc(op.name)}</b><div class="fx">${pInfo(op)}</div>${chip(op.mission)}</div>
+        </div>
+        <div class="bp ro">${bpText(mm)}${r?`<span class="bpd">VP ${mm.vpO} : ${mm.vpT}</span>`:""}</div>
+      </article>`}).join("")}</div>`;
+  }else if(S.sTab==="strat"){
+    body=`<div class="matches">${opp.players.map((op,k)=>{
+      const st=game.strat[op.id]||{c:[],memo:""};
+      const ranks=[0,1,2].map(r=>{const p=hp(st.c[r]);return `<div class="cand ro"><span class="rk rk${r+1}">${r+1}순위</span>${p?`<span class="mchip big m-${esc(p.mission)}">${esc(p.name)} · ${esc(facOf(p))}</span>`:`<span class="muted">—</span>`}</div>`}).join("");
+      return `<article class="match ro${st.c&&st.c[0]?" set":""}">
+        <div class="ohead"><div><span class="mno">상대 ${k+1}</span><b class="oname">${esc(op.name)}</b><div class="fx">${pInfo(op)}</div></div><div class="oright">${chip(op.mission)}</div></div>
+        <div class="cands">${ranks}</div>
+        ${st.memo?`<div class="memo ro"><span class="ml">메모</span><p>${esc(st.memo)}</p></div>`:""}
+      </article>`}).join("")}</div>`;
+  }else{
+    const tm=S.sTeam==="opp"?opp:home,ps=tm.players,i=Math.max(0,Math.min(ps.length-1,S.sI|0));
+    body=`<div class="teams" role="tablist" aria-label="팀 선택"><button role="tab" data-steam="home" aria-selected="${tm===home}">${esc(home.name)}<span>${home.players.length}명</span></button><button role="tab" data-steam="opp" aria-selected="${tm===opp}">${esc(opp.name)}<span>${opp.players.length}명</span></button></div>
+      <section class="index"><table><thead><tr><th>이름</th><th>팩션</th><th>병력 전개(Force Dispositions)</th><th>로스터</th><th class="pts">포인트</th></tr></thead><tbody>
+      ${ps.map((p,k)=>{const r=parse(p.text);return `<tr data-si="${k}" aria-selected="${k===i}"><td class="nm"><button data-si="${k}" type="button">${esc(p.name)}</button></td><td>${esc(facOf(p))}</td><td>${chip(p.mission)}</td><td class="rn">${esc(r.title||"—")}</td><td class="pts">${r.total??""}</td></tr>`}).join("")||`<tr><td colspan="5" class="empty">로스터가 없습니다.</td></tr>`}
+      </tbody></table></section>
+      ${ps[i]?`<div class="sheet">${rosterBody(ps[i],"")}</div>`:""}`;
+  }
+  const r=resultOf(m);
+  $("#saved").innerHTML=`<div class="backbar"><button class="btn ghost sm" data-act="home" type="button">← 매칭 목록</button><span class="sp"></span>
+      <button class="btn sm" data-act="reopen" type="button">이어서 수정</button><button class="btn danger sm" data-act="delmatch" type="button">삭제</button></div>
+    <div class="shd"><h2>${esc(home.name)} <i>vs</i> ${esc(opp.name)} <span class="res ${r.cls}">${r.label}</span></h2><div class="md">저장 ${fmtDate(m.savedAt)}</div></div>
+    <div class="gnav"><div class="seg" role="tablist" aria-label="저장된 매칭 화면">
+      <button role="tab" data-stab="score" aria-selected="${S.sTab==="score"}">결과</button><button role="tab" data-stab="strat" aria-selected="${S.sTab==="strat"}">전략</button><button role="tab" data-stab="roster" aria-selected="${S.sTab==="roster"}">로스터</button></div>
+      <span class="sp"></span>
+      ${S.sTab!=="roster"?`<button class="btn sm" data-act="simg" type="button">이미지로 내보내기</button>${canShareImg()?`<button class="btn sm" data-act="simgshare" type="button">공유</button>`:""}`:""}
+    </div>${body}`;
+}
+function reopenMatch(){
+  const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;
+  let opp=oppTeams().find(o=>gameOf(o).savedId===m.id);
+  if(!opp){
+    opp={id:"t"+rid(),name:m.opp.name,players:clone(m.opp.players)};S.teams.push(opp);
+    S.games[opp.id]={strat:clone(m.strat)||{},match:clone(m.match)||{},savedId:m.id};
+  }
+  S.gTeam=opp.id;S.gTab="score";save();
+  showScreen("work");setView("game",true);window.scrollTo(0,0);
+  toast("저장된 매칭을 열었습니다. 고친 뒤 \"매칭 업데이트\"를 누르세요.");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,tr[data-si]");if(!b||b.disabled)return;
+  if(b.dataset.open){S.savedId=b.dataset.open;S.sTab="score";S.sTeam="home";S.sI=0;showScreen("saved",true);window.scrollTo(0,0);return}
+  if(b.dataset.stab){S.sTab=b.dataset.stab;renderSaved();return}
+  if(b.dataset.steam){S.sTeam=b.dataset.steam;S.sI=0;renderSaved();return}
+  if(b.dataset.si!==undefined){S.sI=+b.dataset.si;renderSaved();return}
+  const a=b.dataset.act;
+  if(a==="newmatch"){newMatch();return}
+  if(a==="resume"){showScreen("work");setView(S.view||"roster",true);window.scrollTo(0,0);return}
+  if(a==="home"){flushGame();showScreen("home",true);window.scrollTo(0,0);return}
+  if(a==="savematch"){saveMatch();return}
+  if(a==="reopen"){reopenMatch();return}
+  if(a==="delmatch"){
+    const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;
+    ask(`"${m.home.name} vs ${m.opp.name}" 매칭을 삭제할까요?`,`${fmtDate(m.savedAt)}에 저장한 로스터, 전략, 결과가 이 기기에서 지워지고 되돌릴 수 없습니다.`,"삭제").then(ok=>{
+      if(!ok)return;S.saved=S.saved.filter(x=>x!==m);
+      for(const o of oppTeams()){const g=gameOf(o);if(g.savedId===m.id)delete g.savedId}
+      if(save()){showScreen("home",true);toast("매칭을 삭제했습니다")}
+    });return;
+  }
+  if(a==="simg"||a==="simgshare"){
+    const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;
+    exportImage(a==="simgshare",S.sTab==="strat"?"strat":"score",m.home,m.opp,savedGame(m),m.savedAt);return;
+  }
+});
+
 const fromHash=()=>{let m=location.hash.match(/^#t(\d+)-(\d+)$/);if(m)return [+m[1],+m[2]-1];m=location.hash.match(/^#[a-z](\d+)$/);return m?[0,+m[1]-1]:[S.t,0]};
-window.addEventListener("hashchange",()=>{if(location.hash==="#game"){setView("game",false);return}const [t,i]=fromHash();select(t,i,false);if(S.view!=="roster")setView("roster",false)});
+function route(){
+  const h=location.hash;
+  if(h.startsWith("#m-")&&S.saved.some(m=>m.id===h.slice(3))){S.savedId=h.slice(3);showScreen("saved");return}
+  if(h==="#game"){showScreen("work");setView("game");return}
+  const m=h.match(/^#t(\d+)-(\d+)$/);
+  if(m&&S.teams[+m[1]]){showScreen("work");select(+m[1],+m[2]-1,false);setView("roster");return}
+  showScreen("home");
+}
+window.addEventListener("hashchange",route);
 load();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 {const [t,i]=fromHash();select(t,i,false)}
-setView(location.hash==="#game"?"game":(/^#t\d+-\d+$/.test(location.hash)?"roster":S.view),false);
+route();
 </script>
 
 <script>
