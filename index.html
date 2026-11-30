@@ -527,7 +527,7 @@ async function importFiles(files){
 
 function renderFoot(){
   if(S.screen==="home"){$("#foot").innerHTML=`<span>저장한 매칭과 로스터는 이 기기에만 보관되고, 앱을 껐다 켜도 남아 있습니다.</span>`;return}
-  if(S.screen==="saved"){$("#foot").innerHTML=`<span>저장된 매칭은 저장한 시점의 로스터와 결과를 그대로 보여줍니다. 고치려면 "이어서 수정"을 누르세요.</span>`;return}
+  if(S.screen==="saved"){$("#foot").innerHTML=`<span>저장된 매칭은 저장한 시점의 로스터와 결과를 그대로 보여주며, 수정할 수 없습니다.</span>`;return}
   if(S.view==="game"){$("#foot").innerHTML=`<span>전략과 점수는 이 기기에만 저장되고, 앱을 껐다 켜도 유지됩니다. 다른 사람에게는 "이미지로 내보내기"로 보내세요.</span>`;return}
   const tm=team();
   $("#foot").innerHTML=`<span>${tm.id===HOME?"로스터는 이 기기에만 저장됩니다. 다른 사람과 나누려면 \"팀 내보내기\"로 파일을 보내세요.":"상대팀 로스터는 이 기기에만 저장됩니다."}</span>`;
@@ -921,8 +921,7 @@ function workOpp(){
 }
 function updateSaveBtn(){
   const b=$("#saveBtn");if(!b)return;const opp=workOpp();
-  const saved=opp&&gameOf(opp).savedId&&S.saved.some(m=>m.id===gameOf(opp).savedId);
-  b.innerHTML=opp?`${saved?"매칭 업데이트":"매칭 저장"}<span>vs ${esc(opp.name)}</span>`:"매칭 저장";
+  b.innerHTML=opp?`매칭 저장<span>vs ${esc(opp.name)}</span>`:"매칭 저장";
   b.disabled=!opp;
   const d=$("#delMatchBtn");if(d)d.hidden=!opp;
 }
@@ -932,13 +931,17 @@ function saveMatch(){
   if(!opp.players.length){toast(`${opp.name}에 로스터가 없습니다. 로스터 파일을 먼저 넣으세요.`);return}
   flushGame();
   const home=homeTeam(),g=gameOf(opp),t=totals(opp);
-  const exist=g.savedId&&S.saved.find(m=>m.id===g.savedId);
-  const rec={id:exist?exist.id:"m"+rid(),createdAt:exist?exist.createdAt:Date.now(),savedAt:Date.now(),
-    home:{name:home.name,players:clone(home.players)},opp:{name:opp.name,players:clone(opp.players)},
-    strat:clone(g.strat)||{},match:clone(g.match)||{},bo:t.bo,bt:t.bt,n:t.n};
-  if(exist)S.saved[S.saved.indexOf(exist)]=rec;else S.saved.unshift(rec);
-  g.savedId=rec.id;
-  if(save()){S.savedId=rec.id;S.sTab="score";S.sTeam="home";S.sI=0;showScreen("saved",true);window.scrollTo(0,0);toast(exist?"저장된 매칭을 업데이트했습니다":"매칭을 저장했습니다")}
+  ask(`"vs ${opp.name}" 매칭을 저장할까요?`,`지금의 로스터, 전략, 점수가 매칭 기록으로 남고 새 매칭이 시작됩니다. 저장한 매칭은 다시 볼 수만 있고 수정할 수 없습니다.${t.n<opp.players.length?` (점수 입력 ${t.n}/${opp.players.length})`:""}`,"저장하고 새 매칭").then(ok=>{
+    if(!ok)return;
+    const rec={id:"m"+rid(),savedAt:Date.now(),
+      home:{name:home.name,players:clone(home.players)},opp:{name:opp.name,players:clone(opp.players)},
+      strat:clone(g.strat)||{},match:clone(g.match)||{},bo:t.bo,bt:t.bt,n:t.n};
+    S.saved.unshift(rec);
+    delete S.games[opp.id];S.teams=S.teams.filter(x=>x!==opp);S.t=0;S.i=0;if(S.gTeam===opp.id)S.gTeam=null;
+    if(!save())return;
+    newMatch();
+    toast(`vs ${opp.name} 매칭을 기록했습니다. 새 매칭을 시작합니다.`);
+  });
 }
 function newMatch(){
   let n=1;while(S.teams.some(x=>x.name==="상대팀 "+n))n++;
@@ -998,24 +1001,13 @@ function renderSaved(){
   }
   const r=resultOf(m);
   $("#saved").innerHTML=`<div class="backbar"><button class="btn ghost sm" data-act="home" type="button">← 매칭 목록</button><span class="sp"></span>
-      <button class="btn sm" data-act="reopen" type="button">이어서 수정</button><button class="btn danger sm" data-act="delmatch" type="button">삭제</button></div>
+      <button class="btn danger sm" data-act="delmatch" type="button">삭제</button></div>
     <div class="shd"><h2>${esc(home.name)} <i>vs</i> ${esc(opp.name)} <span class="res ${r.cls}">${r.label}</span></h2><div class="md">저장 ${fmtDate(m.savedAt)}</div></div>
     <div class="gnav"><div class="seg" role="tablist" aria-label="저장된 매칭 화면">
       <button role="tab" data-stab="score" aria-selected="${S.sTab==="score"}">결과</button><button role="tab" data-stab="strat" aria-selected="${S.sTab==="strat"}">전략</button><button role="tab" data-stab="roster" aria-selected="${S.sTab==="roster"}">로스터</button></div>
       <span class="sp"></span>
       ${S.sTab!=="roster"?`<button class="btn sm" data-act="simg" type="button">이미지로 내보내기</button>${canShareImg()?`<button class="btn sm" data-act="simgshare" type="button">공유</button>`:""}`:""}
     </div>${body}`;
-}
-function reopenMatch(){
-  const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;
-  let opp=oppTeams().find(o=>gameOf(o).savedId===m.id);
-  if(!opp){
-    opp={id:"t"+rid(),name:m.opp.name,players:clone(m.opp.players)};S.teams.push(opp);
-    S.games[opp.id]={strat:clone(m.strat)||{},match:clone(m.match)||{},savedId:m.id};
-  }
-  S.gTeam=opp.id;S.gTab="score";save();
-  showScreen("work");setView("game",true);window.scrollTo(0,0);
-  toast("저장된 매칭을 열었습니다. 고친 뒤 \"매칭 업데이트\"를 누르세요.");
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,tr[data-si]");if(!b||b.disabled)return;
@@ -1027,9 +1019,8 @@ document.addEventListener("click",e=>{
   if(a==="newmatch"){
     const opps=oppTeams();
     if(!opps.length){newMatch();return}
-    const desc=opps.map(o=>{const g=gameOf(o),sv=g.savedId&&S.saved.some(m=>m.id===g.savedId);return `vs ${o.name}${sv?"":" (저장 안 됨)"}`}).join(", ");
-    const unsaved=opps.some(o=>{const g=gameOf(o);return !(g.savedId&&S.saved.some(m=>m.id===g.savedId))});
-    choose("진행 중인 매칭이 있습니다",`${desc}. 이어서 할까요, 아니면 진행 중인 매칭을 지우고 새로 시작할까요?${unsaved?" 저장하지 않은 매칭은 지우면 되돌릴 수 없습니다.":" 저장된 기록은 매칭 목록에 그대로 남습니다."}`,
+    const desc=opps.map(o=>`vs ${o.name}`).join(", ");
+    choose("진행 중인 매칭이 있습니다",`${desc}. 이어서 할까요, 아니면 진행 중인 매칭을 지우고 새로 시작할까요? 저장하지 않고 지우면 되돌릴 수 없습니다.`,
       [{v:"cancel",label:"취소",cls:"ghost"},{v:"new",label:"지우고 새로 시작",cls:"danger"},{v:"resume",label:"이어서 하기",cls:"primary"}]).then(v=>{
       if(v==="resume"){showScreen("work");setView(S.view||"roster",true);window.scrollTo(0,0)}
       else if(v==="new"){for(const o of opps)delete S.games[o.id];S.teams=S.teams.filter(x=>x.id===HOME);S.t=0;S.i=0;S.gTeam=null;newMatch()}
@@ -1038,8 +1029,7 @@ document.addEventListener("click",e=>{
   }
   if(a==="delwork"){
     const opp=workOpp();if(!opp)return;
-    const g=gameOf(opp),sv=g.savedId&&S.saved.some(m=>m.id===g.savedId);
-    ask(`"vs ${opp.name}" 매칭을 삭제할까요?`,`이 상대팀 로스터와 전략, 점수가 지워집니다.${sv?" 저장된 기록은 매칭 목록에 그대로 남습니다.":" 아직 저장하지 않은 매칭이라 되돌릴 수 없습니다."}`,"삭제").then(ok=>{
+    ask(`"vs ${opp.name}" 매칭을 삭제할까요?`,"이 상대팀 로스터와 전략, 점수가 기록 없이 지워지고, 되돌릴 수 없습니다. 기록을 남기려면 \"매칭 저장\"을 누르세요.","삭제").then(ok=>{
       if(!ok)return;flushGame();
       delete S.games[opp.id];S.teams=S.teams.filter(x=>x!==opp);S.t=0;S.i=0;if(S.gTeam===opp.id)S.gTeam=null;
       if(save()){render();showScreen("home",true);window.scrollTo(0,0);toast(`vs ${opp.name} 매칭을 삭제했습니다`)}
@@ -1049,7 +1039,6 @@ document.addEventListener("click",e=>{
   if(a==="resume"){showScreen("work");setView(S.view||"roster",true);window.scrollTo(0,0);return}
   if(a==="home"){flushGame();showScreen("home",true);window.scrollTo(0,0);return}
   if(a==="savematch"){saveMatch();return}
-  if(a==="reopen"){reopenMatch();return}
   if(a==="delmatch"){
     const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;
     ask(`"${m.home.name} vs ${m.opp.name}" 매칭을 삭제할까요?`,`${fmtDate(m.savedAt)}에 저장한 로스터, 전략, 결과가 이 기기에서 지워지고 되돌릴 수 없습니다.`,"삭제").then(ok=>{
