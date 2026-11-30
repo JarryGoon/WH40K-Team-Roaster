@@ -174,6 +174,8 @@ header.top h1{min-width:0}
 .cands{display:flex;flex-direction:column;gap:6px}
 .cand{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center}
 .cand select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:6px;width:100%;min-width:0}
+.cand select[class^="m-"]{background:var(--mc);color:var(--mi);border-color:var(--mi);font-weight:700}
+.cand select option{background:var(--panel);color:var(--ink);font-weight:400}
 .cand select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rk{font:700 12px var(--f-body);text-align:center;padding:5px 0;border-radius:3px}
 .rk1{background:var(--accent);color:#fff}.rk2{background:var(--brass);color:#141210}.rk3{background:var(--chip);color:var(--ink)}
@@ -1147,7 +1149,8 @@ function stratHTML(home,opp,game){
         const other=st.c.some((v,j)=>j!==r&&v===h.id);
         return `<option value="${h.id}" ${st.c[r]===h.id?"selected":""} ${other?"disabled":""}>${esc(h.name)} · ${esc(facOf(h))}</option>`;
       }).join("");
-      return `<label class="cand"><span class="rk rk${r+1}">${r+1}순위</span><select data-cand="${op.id}" data-rank="${r}" aria-label="${esc(op.name)} 상대 ${r+1}순위 후보">${opts}</select></label>`;
+      const selP=home.players.find(h=>h.id===st.c[r]),mc=selP&&MISSIONS.some(m=>m.id===selP.mission)?` class="m-${selP.mission}"`:"";
+      return `<label class="cand"><span class="rk rk${r+1}">${r+1}순위</span><select${mc} data-cand="${op.id}" data-rank="${r}" aria-label="${esc(op.name)} 상대 ${r+1}순위 후보">${opts}</select></label>`;
     }).join("");
     return `<article class="match${st.c[0]?" set":""}">
       <div class="ohead"><div><span class="mno">상대 ${k+1}</span><b class="oname">${esc(op.name)}</b><div class="fx">${pInfo(op)}</div></div>
