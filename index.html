@@ -206,7 +206,7 @@ header.top h1{min-width:0}
 <body>
 <div class="wrap">
   <header class="top">
-    <h1><small>Warhammer 40,000 · 팀전 · 기본 로스터 2026-11-20</small>WH40K Team Event</h1>
+    <h1><small>Warhammer 40,000 · 팀전</small>WH40K Team Event</h1>
     <button class="btn mode" id="modeBtn" type="button">게임 모드</button>
   </header>
   <section id="game" class="game" hidden aria-label="게임 모드"></section>
@@ -236,532 +236,6 @@ header.top h1{min-width:0}
 </datalist>
 
 <script>
-const P=[
-{name:"Jarry Goon",faction:"Dark Angels",text:`2-2. Ravenwing (Recon) (2000 points)
-
-Space Marines
-Dark Angels
-Assault Brethren, Darkflight Pursuit and Stormlance Task Force (3 Detachment Points)
-Reconnaissance
-Strike Force (2000 points)
-
-Attached Units
-Attached Unit 1
-
-Sammael (120 points)
-Attached as: Leader (Character)
-Warlord
-1x Bolt Pistol
-1x Master-crafted Plasma Cannon
-1x The Raven Sword
-1x Twin Storm Bolter
-
-Ravenwing Command Squad (115 points)
-Attached as: Support (Character)
-1x Ravenwing Apothecary
-1x Bolt Pistol
-1x Corvus Hammers
-1x Plasma Talon
-1x Ravenwing Champion
-1x Bolt Pistol
-1x Master-crafted Power Weapon
-1x Plasma Talon
-1x Ravenwing Ancient
-1x Bolt Pistol
-1x Corvus Hammers
-1x Plasma Talon
-
-Outrider Squad (80 points)
-Attached as: Bodyguard (Battleline)
-2x Outrider
-2x Chainsword
-2x Heavy Bolt Pistol
-2x Twin Bolt Rifle
-1x Outrider Sergeant
-1x Chainsword
-1x Heavy Bolt Pistol
-1x Twin Bolt Rifle
-
-Attached Unit 2
-
-Chaplain on Bike (95 points)
-Attached as: Leader (Character)
-1x Absolvor Bolt Pistol
-1x Crozius Arcanum
-1x Twin Bolt Rifle
-Enhancement: Imperium’s Sword
-
-Outrider Squad (80 points)
-Attached as: Bodyguard (Battleline)
-2x Outrider
-2x Chainsword
-2x Heavy Bolt Pistol
-2x Twin Bolt Rifle
-1x Outrider Sergeant
-1x Chainsword
-1x Heavy Bolt Pistol
-1x Twin Bolt Rifle
-
-CHARACTERS
-
-Company Heroes (125 points)
-1x Company Champion
-1x Master-crafted Bolt Pistol
-1x Master-crafted Power Weapon
-1x Company veteran with bolt rifle
-1x Combat Knife
-1x Master-crafted Bolt Pistol
-1x Master-crafted Bolt Rifle
-1x Ancient
-1x Combat Knife
-1x Master-crafted Bolt Pistol
-1x Master-crafted Bolt Rifle
-1x Company Veteran with heavy bolter
-1x Combat Knife
-1x Master-crafted Bolt Pistol
-1x Master-crafted Heavy Bolter
-
-BATTLELINE
-
-Outrider Squad (80 points)
-2x Outrider
-2x Chainsword
-2x Heavy Bolt Pistol
-2x Twin Bolt Rifle
-1x Outrider Sergeant
-1x Chainsword
-1x Heavy Bolt Pistol
-1x Twin Bolt Rifle
-
-OTHER DATASHEETS
-
-Incursor Squad (90 points)
-4x Incursor
-4x Bolt Pistol
-4x Occulus Bolt Carbine
-4x Paired Combat Blades
-1x Incursor Sergeant
-1x Bolt Pistol
-1x Occulus Bolt Carbine
-1x Paired Combat Blades
-
-Invader ATVs (70 points)
-1x Armoured Impact
-1x Bolt Pistol
-1x Multi-melta
-1x Twin Bolt Rifle
-
-Land Speeder (120 points)
-1x Armoured Impact
-1x Multi-melta
-1x Pyrecannon
-1x Stormfury Missile Launcher
-Enhancement: Thundercowl Turbines (Upgrade)
-
-Land Speeder (105 points)
-1x Armoured Impact
-1x Multi-melta
-1x Pyrecannon
-1x Stormfury Missile Launcher
-
-Land Speeder Vengeance (160 points)
-1x Armoured Hull
-1x Assault Cannon
-1x Plasma Storm Battery
-Enhancement: Nightforged Battery (Upgrade)
-
-Land Speeder Vengeance (160 points)
-1x Armoured Hull
-1x Assault Cannon
-1x Plasma Storm Battery
-Enhancement: Nightforged Battery (Upgrade)
-
-Land Speeder Vengeance (170 points)
-1x Armoured Hull
-1x Heavy Bolter
-1x Plasma Storm Battery
-Enhancement: Nightforged Battery (Upgrade)
-
-Ravenwing Black Knights (85 points)
-1x Ravenwing Huntmaster
-1x Bolt Pistol
-1x Corvus Hammers
-1x Plasma Talon
-2x Ravenwing Black Knight
-2x Bolt Pistol
-2x Corvus Hammers
-2x Plasma Talon
-
-Scout Squad (65 points)
-1x Scout Sergeant
-1x Bolt Pistol
-1x Boltgun
-1x Combat Knife
-4x Scout
-4x Bolt Pistol
-4x Boltgun
-4x Combat Knife
-
-Storm Speeder Thunderstrike (140 points)
-1x Armoured Impact
-1x Stormfury Missile Launcher
-1x Thunderstrike Icarus Rocket Pod
-1x Thunderstrike Las-talon
-
-Storm Speeder Thunderstrike (140 points)
-1x Armoured Impact
-1x Stormfury Missile Launcher
-1x Thunderstrike Icarus Rocket Pod
-1x Thunderstrike Las-talon`},
-
-{name:"BIOS",faction:"Leagues of Votann",text:`NH 철거반 (1990 points)
-
-Leagues of Votann
-Hearthguard Covenant and Needgaârd Oathband (3 Detachment Points)
-Priority Assets
-Strike Force (2000 points)
-
-Attached Units
-Attached Unit 1
-
-Berehk Stornbröw (85 points)
-Attached as: Leader (Character)
-1x Kromlôk’s Revenge
-1x Warforge Gauntlets
-
-Cthonian Beserks (90 points)
-Attached as: Bodyguard
-5x Cthonian Beserk
-4x Concussion maul
-1x Mole grenade launcher
-1x Twin concussion gauntlet
-
-Attached Unit 2
-
-Kâhl (95 points)
-Attached as: Leader (Character)
-1x Mass gauntlet
-1x Teleport Crest
-1x Volkanite disintegrator
-Enhancement: Oathbound Speculator
-
-Einhyr Hearthguard (270 points)
-Attached as: Bodyguard
-1x Hesyr
-1x EtaCarn plasma gun
-1x Exoarmour grenade launcher
-1x Graviton hammer
-1x Teleport Crest
-9x Einhyr Hearthguard
-9x Concussion gauntlet
-9x EtaCarn plasma gun
-9x Exoarmour grenade launcher
-
-CHARACTERS
-
-Buri Aegnirssen (85 points)
-1x Autoch‑pattern bolt pistol
-1x Bane
-
-Memnyr Strategist (55 points)
-1x Autoch-pattern bolt pistol
-1x Close combat weapon
-Enhancement: Dead Reckoning
-
-Ûthar the Destined (100 points)
-Warlord
-1x Blade of the Ancestors
-1x Rampart Crest
-1x Volkanite disintegrator
-
-BATTLELINE
-
-Hearthkyn Warriors (90 points)
-1x Theyn
-1x Autoch-pattern bolt pistol
-1x Autoch-pattern bolter
-1x Close combat weapon
-1x Weavefield crest
-9x Hearthkyn Warrior
-9x Autoch-pattern bolt pistol
-9x Autoch-pattern bolter
-9x Close combat weapon
-
-DEDICATED TRANSPORTS
-
-Sagitaur (85 points)
-1x Armoured wheels
-1x HYLas beam cannon
-1x Twin bolt cannon
-
-OTHER DATASHEETS
-
-Brôkhyr Thunderkyn (170 points)
-6x Brôkhyr Thunderkyn
-6x Close combat weapon
-6x SP conversion beamer
-
-Brôkhyr Thunderkyn (170 points)
-6x Brôkhyr Thunderkyn
-6x Close combat weapon
-6x Graviton blast cannon
-
-Cthonian Beserks (90 points)
-5x Cthonian Beserk
-5x Concussion maul
-1x Mole grenade launcher
-
-Hekaton Land Fortress (250 points)
-1x Armoured wheels
-1x MATR autocannon
-1x Panspectral Scanner
-1x SP heavy conversion beamer
-2x Twin ion beamer
-
-Hekaton Land Fortress (270 points)
-1x Armoured wheels
-1x Heavy magna-rail cannon
-1x MATR autocannon
-1x Panspectral Scanner
-2x Twin bolt cannon
-
-Hernkyn Pioneers (85 points)
-3x Hernkyn Pioneer
-3x Bolt revolver
-3x Bolt shotgun
-1x HYLas rotary cannon
-3x Magna-coil autocannon
-1x Multiwave Comms Array
-1x Panspectral Scanner
-3x Plasma knife`},
-
-{name:"정훈",faction:"Adeptus Mechanicus",text:`킬링머신 (2000 points)
-
-Adeptus Mechanicus
-Cohort Cybernetica and Eradication Cohort (3 Detachment Points)
-Purge the Foe
-Strike Force (2000 points)
-
-Attached Units
-Attached Unit 1
-
-Cybernetica Datasmith (35 points)
-Attached as: Support (Character)
-1x Mechanicus pistol
-1x Power fist
-Enhancement: Martial Signatum Amplificator
-
-Kastelan Robots (300 points)
-Attached as: Bodyguard
-4x Kastelan Robot
-4x Incendine combustor
-4x Twin Kastelan fist
-
-CHARACTERS
-
-Belisarius Cawl (220 points)
-Warlord
-1x Arc scourge
-1x Cawl’s Omnissian axe
-1x Mechadendrite hive
-1x Solar atomiser
-
-Tech-Priest Enginseer (75 points)
-1x Mechanicus pistol
-1x Omnissian axe
-1x Servo-arm
-Enhancement: Necromechanic
-
-Tech-Priest Enginseer (55 points)
-1x Mechanicus pistol
-1x Omnissian axe
-1x Servo-arm
-
-Thulia Ghuld (180 points)
-1x Jericho‑class conversion resonator
-1x Rod of the War Forge
-
-BATTLELINE
-
-Skitarii Rangers (85 points)
-1x Skitarii Ranger Alpha
-1x Close combat weapon
-1x Galvanic rifle
-9x Skitarii Ranger
-1x Arc rifle
-9x Close combat weapon
-7x Galvanic rifle
-1x Omnispex
-1x Plasma caliver
-
-OTHER DATASHEETS
-
-Ironstrider Ballistarii (280 points)
-3x Ironstrider Ballistarii
-3x Ironstrider feet
-3x Twin cognis lascannon
-
-Onager Dunecrawler (150 points)
-1x Broad spectrum data-tether
-1x Cognis heavy stubber
-1x Dunecrawler legs
-1x Eradication beamer
-
-Onager Dunecrawler (150 points)
-1x Broad spectrum data-tether
-1x Cognis heavy stubber
-1x Dunecrawler legs
-1x Eradication beamer
-
-Pteraxii Skystalkers (75 points)
-1x Pteraxii Skystalker Alpha
-1x Flechette blaster
-1x Taser goad
-4x Pteraxii Skystalker
-4x Close combat weapon
-4x Flechette carbine
-
-Sicarian Infiltrators (75 points)
-1x Sicarian Infiltrator Princeps
-1x Flechette blaster
-1x Taser goad
-4x Sicarian Infiltrator
-4x Flechette blaster
-4x Taser goad
-
-Sicarian Infiltrators (75 points)
-1x Sicarian Infiltrator Princeps
-1x Flechette blaster
-1x Taser goad
-4x Sicarian Infiltrator
-4x Flechette blaster
-4x Taser goad
-
-Sicarian Ruststalkers (75 points)
-1x Sicarian Ruststalker Princeps
-1x Transonic blades and chordclaw
-4x Sicarian Ruststalker
-4x Transonic razor and chordclaw
-
-Skorpius Disintegrator (170 points)
-1x Armoured hull
-3x Cognis heavy stubber
-1x Disruptor missile launcher
-1x Ferrumite cannon`},
-
-{name:"최진혁",faction:"Necrons",text:`실버타이드 (2000 points)
-
-Necrons
-Hand of the Dynasty and Hypercrypt Legion (3 Detachment Points)
-Take and Hold
-Strike Force (2000 points)
-
-Attached Units
-Attached Unit 1
-
-Overlord (90 points)
-Attached as: Leader (Character)
-1x Resurrection Orb
-1x Voidscythe
-
-Immortals (130 points)
-Attached as: Bodyguard (Battleline)
-10x Immortal
-10x Close combat weapon
-10x Gauss blaster
-
-Attached Unit 2
-
-Plasmancer (60 points)
-Attached as: Support (Character)
-1x Plasmic lance
-
-Immortals (145 points)
-Attached as: Bodyguard (Battleline)
-10x Immortal
-10x Close combat weapon
-10x Tesla carbine
-Enhancement: Tools of Dominion (Upgrade)
-
-Attached Unit 3
-
-Royal Warden (50 points)
-Attached as: Leader (Character)
-1x Close combat weapon
-1x Relic gauss blaster
-
-Necron Warriors (210 points)
-Attached as: Bodyguard (Battleline)
-20x Necron Warrior
-20x Close combat weapon
-20x Gauss flayer
-Enhancement: Enlivened Sentinels (Upgrade)
-
-Attached Unit 4
-
-Royal Warden (50 points)
-Attached as: Leader (Character)
-1x Close combat weapon
-1x Relic gauss blaster
-
-Necron Warriors (210 points)
-Attached as: Bodyguard (Battleline)
-20x Necron Warrior
-20x Close combat weapon
-20x Gauss reaper
-Enhancement: Enlivened Sentinels (Upgrade)
-
-Attached Unit 5
-
-Technomancer (80 points)
-Attached as: Support (Character)
-1x Staff of light
-
-Necron Warriors (210 points)
-Attached as: Bodyguard (Battleline)
-20x Necron Warrior
-20x Close combat weapon
-20x Gauss flayer
-Enhancement: Enlivened Sentinels (Upgrade)
-
-CHARACTERS
-
-Illuminor Szeras (175 points)
-Warlord
-1x Eldritch Lance
-1x Impaling legs
-
-BATTLELINE
-
-Immortals (130 points)
-10x Immortal
-10x Close combat weapon
-10x Tesla carbine
-
-Immortals (130 points)
-10x Immortal
-10x Close combat weapon
-10x Gauss blaster
-
-OTHER DATASHEETS
-
-Canoptek Reanimator (75 points)
-2x Atomiser beam
-1x Reanimator’s claws
-
-Canoptek Reanimator (75 points)
-2x Atomiser beam
-1x Reanimator’s claws
-
-Convergence of Dominion (60 points)
-1x Transdimensional abductor
-
-Convergence of Dominion (60 points)
-1x Transdimensional abductor
-
-Convergence of Dominion (60 points)
-1x Transdimensional abductor`}
-];
 
 const MISSIONS=[
   {id:"purge",ko:"적군 격멸",en:"Purge the Foe",keys:["purge the foe","적군 격멸","적군격멸"]},
@@ -843,21 +317,28 @@ function detectFaction(r){
 
 /* 저장: 이 기기(브라우저)에만 보관 */
 const STORE="wh40k-roster-v2",OLD_STORE="wh40k-team-roster",HOME="home";
-const M1={"Jarry Goon":"recon","BIOS":"assets","정훈":"purge","최진혁":"hold"};
-const homeDefaults=()=>({id:HOME,name:"본인팀",edited:false,players:P.map((p,i)=>({id:"d"+i,name:p.name,faction:p.faction,mission:M1[p.name]||"",text:p.text}))});
+const homeDefaults=()=>({id:HOME,name:"본인팀",players:[]});
+/* 예전 버전에 들어 있던 기본 로스터(손대지 않은 것만)를 기기 저장본에서 지움 */
+const OLD_DEFAULTS=[["d0","Jarry Goon","ba47ny"],["d1","BIOS","14y8rkk"],["d2","정훈","kmuzcw"],["d3","최진혁","npz4ow"]];
+const textHash=t=>{let x=5381;for(const c of String(t))x=((x*33)^c.codePointAt(0))>>>0;return x.toString(36)};
+function dropOldDefaults(home){
+  if(!home||!Array.isArray(home.players))return;
+  home.players=home.players.filter(p=>!OLD_DEFAULTS.some(([id,name,h])=>p.id===id&&p.name===name&&textHash(p.text)===h));
+  delete home.edited;
+}
 const S={teams:[],t:0,i:0,mode:"view",draft:null,confirm:null,renaming:false,view:"roster",games:{},gTeam:null,gTab:"strat"};
 const team=()=>S.teams[S.t];
 function load(){
-  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.teams.forEach(x=>{if(x.id===HOME&&x.name==="중부권팀"&&!x.renamed)x.name="본인팀"});S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));S.games=(d.games&&typeof d.games==="object")?d.games:{};S.view=d.view==="game"?"game":"roster";S.gTeam=d.gTeam||null;S.gTab=d.gTab==="score"?"score":"strat";return}}}catch(e){}
+  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.teams.forEach(x=>{if(x.id===HOME){if(x.name==="중부권팀"&&!x.renamed)x.name="본인팀";dropOldDefaults(x)}});S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));S.games=(d.games&&typeof d.games==="object")?d.games:{};S.view=d.view==="game"?"game":"roster";S.gTeam=d.gTeam||null;S.gTab=d.gTab==="score"?"score":"strat";return}}}catch(e){}
   const home=homeDefaults();
-  try{const old=localStorage.getItem(OLD_STORE);if(old){const d=JSON.parse(old);if(d&&Array.isArray(d.players)){home.players=d.players;home.edited=true}}}catch(e){}
+  try{const old=localStorage.getItem(OLD_STORE);if(old){const d=JSON.parse(old);if(d&&Array.isArray(d.players)){home.players=d.players;dropOldDefaults(home)}}}catch(e){}
   S.teams=[home];S.t=0;
 }
 function save(){
   try{localStorage.setItem(STORE,JSON.stringify({teams:S.teams,t:S.t,games:S.games,view:S.view,gTeam:S.gTeam,gTab:S.gTab,savedAt:Date.now()}));return true}
   catch(e){toast("저장하지 못했습니다. 브라우저 저장 공간 설정을 확인하세요.");return false}
 }
-const touched=()=>{if(team().id===HOME)team().edited=true};
+const touched=()=>{};
 function ask(title,body,okLabel){
   const d=$("#ask");$("#ask-t").textContent=title;$("#ask-b").textContent=body;$("#ask-ok").textContent=okLabel||"확인";
   return new Promise(res=>{
@@ -911,7 +392,7 @@ function renderDetail(){
   const el=$("#detail");
   if(S.mode!=="view"){el.innerHTML=renderEditor();bindEditor();return}
   const p=team().players[S.i];
-  if(!p){el.innerHTML=`<div class="empty">${team().id===HOME?"로스터가 없습니다.":"상대팀이 보내준 로스터 파일(.json)이나 리스트 빌더에서 내보낸 텍스트 파일(.txt)을 \"로스터 파일 넣기\"로 넣으면 로스터와 병력 전개를 볼 수 있습니다."}</div>`;return}
+  if(!p){el.innerHTML=`<div class="empty">${team().id===HOME?"아직 본인팀 로스터가 없습니다. 위의 \"+ 인원 추가\"로 리스트 빌더에서 내보낸 텍스트를 붙여넣거나, \"로스터 파일 넣기\"로 팀 파일을 넣으세요.":"상대팀이 보내준 로스터 파일(.json)이나 리스트 빌더에서 내보낸 텍스트 파일(.txt)을 \"로스터 파일 넣기\"로 넣으면 로스터와 병력 전개를 볼 수 있습니다."}</div>`;return}
   const r=parse(p.text);
   const secs=r.sections.map(s=>{
     const body=s.items.map(it=>it.units?`<div class="group"><span class="gl">${esc(it.label)} · ${sum([it])}pt</span>${it.units.map(unitCard).join("")}</div>`:unitCard(it)).join("");
@@ -1011,8 +492,7 @@ async function importFiles(files){
 function renderFoot(){
   if(S.view==="game"){$("#foot").innerHTML=`<span>전략과 점수는 이 기기에만 저장되고, 앱을 껐다 켜도 유지됩니다. 다른 사람에게는 "이미지로 내보내기"로 보내세요.</span>`;return}
   const tm=team();
-  $("#foot").innerHTML=`<span>수정 내용은 이 기기에만 저장됩니다. 다른 사람과 나누려면 "팀 내보내기"로 파일을 보내세요.${tm.id===HOME&&tm.edited?" · 이 기기에서 수정됨":""}</span>
-    ${tm.id===HOME&&tm.edited?`<button class="btn ghost sm" data-act="reset" type="button">${S.confirm==="reset"?"정말 되돌리기":"기본 로스터로 되돌리기"}</button>`:""}`;
+  $("#foot").innerHTML=`<span>${tm.id===HOME?"로스터는 이 기기에만 저장됩니다. 다른 사람과 나누려면 \"팀 내보내기\"로 파일을 보내세요.":"상대팀 로스터는 이 기기에만 저장됩니다."}</span>`;
 }
 function render(){renderTeams();renderTools();renderIndex();renderDetail();renderFoot()}
 function select(t,i,push){
@@ -1056,11 +536,6 @@ document.addEventListener("click",e=>{
   }
   if(a==="export"){exportTeam();return}
   if(a==="share"){shareTeam();return}
-  if(a==="reset"){
-    if(S.confirm!=="reset"){arm("reset",renderFoot);return}
-    {const k=S.teams.findIndex(x=>x.id===HOME),o=S.teams[k],h=homeDefaults();h.name=o.name;h.renamed=o.renamed;S.teams[k]=h}S.confirm=null;
-    if(save()){select(S.t,0,false);toast("기본 로스터로 되돌렸습니다")}
-  }
 });
 
 /* ---------- 게임 모드: 전략(매칭 후보 1~3순위 + 메모) / 점수 계산(실제 매칭 + VP → BP) ---------- */
