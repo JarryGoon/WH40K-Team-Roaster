@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>워해머 팀전 로스터</title>
+<meta name="description" content="워해머 40K 팀전 중부권팀 로스터">
+<meta name="theme-color" content="#111417">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="팀전 로스터">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: auspex data-slate — player roster index on top (summary), selected player's roster below as unit cards grouped by section */
+:root{
+  --bg:#E6E9EC; --panel:#F5F6F7; --ink:#191D22; --mute:#5B6570; --line:#C6CDD4;
+  --accent:#9E3424; --brass:#8A6A1E; --chip:#DCE1E6; --sel:#FFFFFF;
+  --m-purge:#F4D3CE;--m-purge-ink:#8E2318;--m-hold:#D3EBD5;--m-hold-ink:#1F6330;--m-recon:#CDEFE6;--m-recon-ink:#0E6656;--m-disrupt:#D3E2F6;--m-disrupt-ink:#1E4F94;--m-assets:#F6EAB8;--m-assets-ink:#7A5A00;
+  --f-display:"Chakra Petch","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111417; --panel:#1A1F24; --ink:#E3E7EA; --mute:#8E99A4; --line:#2E363E;
+  --accent:#D0573F; --brass:#C9A24B; --chip:#252C33; --sel:#232A31;
+  --m-purge:#4A1F1A;--m-purge-ink:#F2A79A;--m-hold:#1C3B23;--m-hold-ink:#8FD49E;--m-recon:#133C35;--m-recon-ink:#7FDCC6;--m-disrupt:#1B2D4A;--m-disrupt-ink:#9DBEEE;--m-assets:#43391A;--m-assets-ink:#EBCF6A;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111417; --panel:#1A1F24; --ink:#E3E7EA; --mute:#8E99A4; --line:#2E363E;
+  --accent:#D0573F; --brass:#C9A24B; --chip:#252C33; --sel:#232A31;
+  --m-purge:#4A1F1A;--m-purge-ink:#F2A79A;--m-hold:#1C3B23;--m-hold-ink:#8FD49E;--m-recon:#133C35;--m-recon-ink:#7FDCC6;--m-disrupt:#1B2D4A;--m-disrupt-ink:#9DBEEE;--m-assets:#43391A;--m-assets-ink:#EBCF6A;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px}
+h1{font:700 28px/1.1 var(--f-display);letter-spacing:.02em;margin:0}
+h1 small{display:block;font:400 11px var(--f-mono);letter-spacing:.14em;color:var(--mute);margin-bottom:4px;text-transform:uppercase}
+.asof{font:12px var(--f-mono);color:var(--mute)}
+.m-purge{--mc:var(--m-purge);--mi:var(--m-purge-ink)}.m-hold{--mc:var(--m-hold);--mi:var(--m-hold-ink)}.m-recon{--mc:var(--m-recon);--mi:var(--m-recon-ink)}.m-disrupt{--mc:var(--m-disrupt);--mi:var(--m-disrupt-ink)}.m-assets{--mc:var(--m-assets);--mi:var(--m-assets-ink)}
+.mchip{display:inline-block;font:600 12px var(--f-body);padding:2px 8px;border-radius:2px;background:var(--mc,var(--chip));color:var(--mi,var(--ink));white-space:nowrap}
+.mchips{display:flex;flex-wrap:wrap;gap:4px}
+
+.teams{display:flex;gap:4px;margin-bottom:12px}
+.teams button{font:600 15px var(--f-display);letter-spacing:.04em;padding:9px 18px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;border-radius:3px}
+.teams button span{font:500 11px var(--f-mono);color:var(--mute);margin-left:6px}
+.teams button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.teams button[aria-selected="true"] span{color:var(--bg);opacity:.7}
+.teams button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.index{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow-x:auto;margin-bottom:20px}
+.index table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.index th{font:500 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+.index td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.index tr:last-child td{border-bottom:0}
+.index tbody tr{cursor:pointer}
+.index tbody tr:hover td{background:var(--sel)}
+.index tbody tr[aria-selected="true"] td{background:var(--sel)}
+.index tbody tr[aria-selected="true"] td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.index td.nm{font-weight:700}
+.index td.pts{font:500 13px var(--f-mono);color:var(--brass);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.index th.pts{text-align:right}
+.index td.rn{color:var(--mute)}
+.index button{all:unset;cursor:pointer;font-weight:700}
+.index button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;min-width:0}
+.shead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.shead .who{font:500 12px var(--f-mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.shead h2{font:700 26px/1.2 var(--f-display);margin:2px 0 0;text-wrap:balance;overflow-wrap:anywhere}
+.shead .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);align-items:center}
+.shead .total{font:600 30px/1 var(--f-display);color:var(--brass);text-align:right;font-variant-numeric:tabular-nums}
+.shead .total span{display:block;font:500 11px var(--f-mono);letter-spacing:.1em;color:var(--mute);margin-top:4px}
+.sec+.sec{margin-top:22px}
+.sec>h3{font:500 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+@media (max-width:520px){.units{grid-template-columns:1fr}}
+.group{border:1px dashed var(--mute);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.group>.gl{font:500 11px var(--f-mono);letter-spacing:.08em;color:var(--mute)}
+.unit{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.uh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.uh b{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.uh .p{font:500 13px var(--f-mono);color:var(--brass);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font:500 11px var(--f-body);padding:1px 6px;border-radius:2px;background:var(--chip);color:var(--ink)}
+.tag.wl{background:var(--ink);color:var(--bg)}
+.tag.enh{background:transparent;border:1px solid var(--brass);color:var(--brass)}
+.gear{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><small>Warhammer 40,000 · 팀전</small>팀전 로스터</h1>
+    <div class="asof">2026-11-20 기준</div>
+  </header>
+  <div class="teams" role="tablist" aria-label="팀 선택" id="teams"></div>
+  <section class="index" aria-label="플레이어 목록">
+    <table>
+      <thead><tr><th>이름</th><th>팩션</th><th>로스터</th><th>1순위 미션</th><th class="pts">포인트</th></tr></thead>
+      <tbody id="idx"></tbody>
+    </table>
+  </section>
+  <main id="detail" class="sheet" aria-live="polite"></main>
+</div>
+
+<script>
+const P=[
+{name:"Jarry Goon",faction:"Dark Angels",text:`2-2. Ravenwing (Recon) (2000 points)
+
+Space Marines
+Dark Angels
+Assault Brethren, Darkflight Pursuit and Stormlance Task Force (3 Detachment Points)
+Reconnaissance
+Strike Force (2000 points)
+
+Attached Units
+Attached Unit 1
+
+Sammael (120 points)
+Attached as: Leader (Character)
+Warlord
+1x Bolt Pistol
+1x Master-crafted Plasma Cannon
+1x The Raven Sword
+1x Twin Storm Bolter
+
+Ravenwing Command Squad (115 points)
+Attached as: Support (Character)
+1x Ravenwing Apothecary
+1x Bolt Pistol
+1x Corvus Hammers
+1x Plasma Talon
+1x Ravenwing Champion
+1x Bolt Pistol
+1x Master-crafted Power Weapon
+1x Plasma Talon
+1x Ravenwing Ancient
+1x Bolt Pistol
+1x Corvus Hammers
+1x Plasma Talon
+
+Outrider Squad (80 points)
+Attached as: Bodyguard (Battleline)
+2x Outrider
+2x Chainsword
+2x Heavy Bolt Pistol
+2x Twin Bolt Rifle
+1x Outrider Sergeant
+1x Chainsword
+1x Heavy Bolt Pistol
+1x Twin Bolt Rifle
+
+Attached Unit 2
+
+Chaplain on Bike (95 points)
+Attached as: Leader (Character)
+1x Absolvor Bolt Pistol
+1x Crozius Arcanum
+1x Twin Bolt Rifle
+Enhancement: Imperium’s Sword
+
+Outrider Squad (80 points)
+Attached as: Bodyguard (Battleline)
+2x Outrider
+2x Chainsword
+2x Heavy Bolt Pistol
+2x Twin Bolt Rifle
+1x Outrider Sergeant
+1x Chainsword
+1x Heavy Bolt Pistol
+1x Twin Bolt Rifle
+
+CHARACTERS
+
+Company Heroes (125 points)
+1x Company Champion
+1x Master-crafted Bolt Pistol
+1x Master-crafted Power Weapon
+1x Company veteran with bolt rifle
+1x Combat Knife
+1x Master-crafted Bolt Pistol
+1x Master-crafted Bolt Rifle
+1x Ancient
+1x Combat Knife
+1x Master-crafted Bolt Pistol
+1x Master-crafted Bolt Rifle
+1x Company Veteran with heavy bolter
+1x Combat Knife
+1x Master-crafted Bolt Pistol
+1x Master-crafted Heavy Bolter
+
+BATTLELINE
+
+Outrider Squad (80 points)
+2x Outrider
+2x Chainsword
+2x Heavy Bolt Pistol
+2x Twin Bolt Rifle
+1x Outrider Sergeant
+1x Chainsword
+1x Heavy Bolt Pistol
+1x Twin Bolt Rifle
+
+OTHER DATASHEETS
+
+Incursor Squad (90 points)
+4x Incursor
+4x Bolt Pistol
+4x Occulus Bolt Carbine
+4x Paired Combat Blades
+1x Incursor Sergeant
+1x Bolt Pistol
+1x Occulus Bolt Carbine
+1x Paired Combat Blades
+
+Invader ATVs (70 points)
+1x Armoured Impact
+1x Bolt Pistol
+1x Multi-melta
+1x Twin Bolt Rifle
+
+Land Speeder (120 points)
+1x Armoured Impact
+1x Multi-melta
+1x Pyrecannon
+1x Stormfury Missile Launcher
+Enhancement: Thundercowl Turbines (Upgrade)
+
+Land Speeder (105 points)
+1x Armoured Impact
+1x Multi-melta
+1x Pyrecannon
+1x Stormfury Missile Launcher
+
+Land Speeder Vengeance (160 points)
+1x Armoured Hull
+1x Assault Cannon
+1x Plasma Storm Battery
+Enhancement: Nightforged Battery (Upgrade)
+
+Land Speeder Vengeance (160 points)
+1x Armoured Hull
+1x Assault Cannon
+1x Plasma Storm Battery
+Enhancement: Nightforged Battery (Upgrade)
+
+Land Speeder Vengeance (170 points)
+1x Armoured Hull
+1x Heavy Bolter
+1x Plasma Storm Battery
+Enhancement: Nightforged Battery (Upgrade)
+
+Ravenwing Black Knights (85 points)
+1x Ravenwing Huntmaster
+1x Bolt Pistol
+1x Corvus Hammers
+1x Plasma Talon
+2x Ravenwing Black Knight
+2x Bolt Pistol
+2x Corvus Hammers
+2x Plasma Talon
+
+Scout Squad (65 points)
+1x Scout Sergeant
+1x Bolt Pistol
+1x Boltgun
+1x Combat Knife
+4x Scout
+4x Bolt Pistol
+4x Boltgun
+4x Combat Knife
+
+Storm Speeder Thunderstrike (140 points)
+1x Armoured Impact
+1x Stormfury Missile Launcher
+1x Thunderstrike Icarus Rocket Pod
+1x Thunderstrike Las-talon
+
+Storm Speeder Thunderstrike (140 points)
+1x Armoured Impact
+1x Stormfury Missile Launcher
+1x Thunderstrike Icarus Rocket Pod
+1x Thunderstrike Las-talon`},
+
+{name:"BIOS",faction:"Leagues of Votann",text:`NH 철거반 (1990 points)
+
+Leagues of Votann
+Hearthguard Covenant and Needgaârd Oathband (3 Detachment Points)
+Priority Assets
+Strike Force (2000 points)
+
+Attached Units
+Attached Unit 1
+
+Berehk Stornbröw (85 points)
+Attached as: Leader (Character)
+1x Kromlôk’s Revenge
+1x Warforge Gauntlets
+
+Cthonian Beserks (90 points)
+Attached as: Bodyguard
+5x Cthonian Beserk
+4x Concussion maul
+1x Mole grenade launcher
+1x Twin concussion gauntlet
+
+Attached Unit 2
+
+Kâhl (95 points)
+Attached as: Leader (Character)
+1x Mass gauntlet
+1x Teleport Crest
+1x Volkanite disintegrator
+Enhancement: Oathbound Speculator
+
+Einhyr Hearthguard (270 points)
+Attached as: Bodyguard
+1x Hesyr
+1x EtaCarn plasma gun
+1x Exoarmour grenade launcher
+1x Graviton hammer
+1x Teleport Crest
+9x Einhyr Hearthguard
+9x Concussion gauntlet
+9x EtaCarn plasma gun
+9x Exoarmour grenade launcher
+
+CHARACTERS
+
+Buri Aegnirssen (85 points)
+1x Autoch‑pattern bolt pistol
+1x Bane
+
+Memnyr Strategist (55 points)
+1x Autoch-pattern bolt pistol
+1x Close combat weapon
+Enhancement: Dead Reckoning
+
+Ûthar the Destined (100 points)
+Warlord
+1x Blade of the Ancestors
+1x Rampart Crest
+1x Volkanite disintegrator
+
+BATTLELINE
+
+Hearthkyn Warriors (90 points)
+1x Theyn
+1x Autoch-pattern bolt pistol
+1x Autoch-pattern bolter
+1x Close combat weapon
+1x Weavefield crest
+9x Hearthkyn Warrior
+9x Autoch-pattern bolt pistol
+9x Autoch-pattern bolter
+9x Close combat weapon
+
+DEDICATED TRANSPORTS
+
+Sagitaur (85 points)
+1x Armoured wheels
+1x HYLas beam cannon
+1x Twin bolt cannon
+
+OTHER DATASHEETS
+
+Brôkhyr Thunderkyn (170 points)
+6x Brôkhyr Thunderkyn
+6x Close combat weapon
+6x SP conversion beamer
+
+Brôkhyr Thunderkyn (170 points)
+6x Brôkhyr Thunderkyn
+6x Close combat weapon
+6x Graviton blast cannon
+
+Cthonian Beserks (90 points)
+5x Cthonian Beserk
+5x Concussion maul
+1x Mole grenade launcher
+
+Hekaton Land Fortress (250 points)
+1x Armoured wheels
+1x MATR autocannon
+1x Panspectral Scanner
+1x SP heavy conversion beamer
+2x Twin ion beamer
+
+Hekaton Land Fortress (270 points)
+1x Armoured wheels
+1x Heavy magna-rail cannon
+1x MATR autocannon
+1x Panspectral Scanner
+2x Twin bolt cannon
+
+Hernkyn Pioneers (85 points)
+3x Hernkyn Pioneer
+3x Bolt revolver
+3x Bolt shotgun
+1x HYLas rotary cannon
+3x Magna-coil autocannon
+1x Multiwave Comms Array
+1x Panspectral Scanner
+3x Plasma knife`},
+
+{name:"정훈",faction:"Adeptus Mechanicus",text:`킬링머신 (2000 points)
+
+Adeptus Mechanicus
+Cohort Cybernetica and Eradication Cohort (3 Detachment Points)
+Purge the Foe
+Strike Force (2000 points)
+
+Attached Units
+Attached Unit 1
+
+Cybernetica Datasmith (35 points)
+Attached as: Support (Character)
+1x Mechanicus pistol
+1x Power fist
+Enhancement: Martial Signatum Amplificator
+
+Kastelan Robots (300 points)
+Attached as: Bodyguard
+4x Kastelan Robot
+4x Incendine combustor
+4x Twin Kastelan fist
+
+CHARACTERS
+
+Belisarius Cawl (220 points)
+Warlord
+1x Arc scourge
+1x Cawl’s Omnissian axe
+1x Mechadendrite hive
+1x Solar atomiser
+
+Tech-Priest Enginseer (75 points)
+1x Mechanicus pistol
+1x Omnissian axe
+1x Servo-arm
+Enhancement: Necromechanic
+
+Tech-Priest Enginseer (55 points)
+1x Mechanicus pistol
+1x Omnissian axe
+1x Servo-arm
+
+Thulia Ghuld (180 points)
+1x Jericho‑class conversion resonator
+1x Rod of the War Forge
+
+BATTLELINE
+
+Skitarii Rangers (85 points)
+1x Skitarii Ranger Alpha
+1x Close combat weapon
+1x Galvanic rifle
+9x Skitarii Ranger
+1x Arc rifle
+9x Close combat weapon
+7x Galvanic rifle
+1x Omnispex
+1x Plasma caliver
+
+OTHER DATASHEETS
+
+Ironstrider Ballistarii (280 points)
+3x Ironstrider Ballistarii
+3x Ironstrider feet
+3x Twin cognis lascannon
+
+Onager Dunecrawler (150 points)
+1x Broad spectrum data-tether
+1x Cognis heavy stubber
+1x Dunecrawler legs
+1x Eradication beamer
+
+Onager Dunecrawler (150 points)
+1x Broad spectrum data-tether
+1x Cognis heavy stubber
+1x Dunecrawler legs
+1x Eradication beamer
+
+Pteraxii Skystalkers (75 points)
+1x Pteraxii Skystalker Alpha
+1x Flechette blaster
+1x Taser goad
+4x Pteraxii Skystalker
+4x Close combat weapon
+4x Flechette carbine
+
+Sicarian Infiltrators (75 points)
+1x Sicarian Infiltrator Princeps
+1x Flechette blaster
+1x Taser goad
+4x Sicarian Infiltrator
+4x Flechette blaster
+4x Taser goad
+
+Sicarian Infiltrators (75 points)
+1x Sicarian Infiltrator Princeps
+1x Flechette blaster
+1x Taser goad
+4x Sicarian Infiltrator
+4x Flechette blaster
+4x Taser goad
+
+Sicarian Ruststalkers (75 points)
+1x Sicarian Ruststalker Princeps
+1x Transonic blades and chordclaw
+4x Sicarian Ruststalker
+4x Transonic razor and chordclaw
+
+Skorpius Disintegrator (170 points)
+1x Armoured hull
+3x Cognis heavy stubber
+1x Disruptor missile launcher
+1x Ferrumite cannon`},
+
+{name:"최진혁",faction:"Necrons",text:`실버타이드 (2000 points)
+
+Necrons
+Hand of the Dynasty and Hypercrypt Legion (3 Detachment Points)
+Take and Hold
+Strike Force (2000 points)
+
+Attached Units
+Attached Unit 1
+
+Overlord (90 points)
+Attached as: Leader (Character)
+1x Resurrection Orb
+1x Voidscythe
+
+Immortals (130 points)
+Attached as: Bodyguard (Battleline)
+10x Immortal
+10x Close combat weapon
+10x Gauss blaster
+
+Attached Unit 2
+
+Plasmancer (60 points)
+Attached as: Support (Character)
+1x Plasmic lance
+
+Immortals (145 points)
+Attached as: Bodyguard (Battleline)
+10x Immortal
+10x Close combat weapon
+10x Tesla carbine
+Enhancement: Tools of Dominion (Upgrade)
+
+Attached Unit 3
+
+Royal Warden (50 points)
+Attached as: Leader (Character)
+1x Close combat weapon
+1x Relic gauss blaster
+
+Necron Warriors (210 points)
+Attached as: Bodyguard (Battleline)
+20x Necron Warrior
+20x Close combat weapon
+20x Gauss flayer
+Enhancement: Enlivened Sentinels (Upgrade)
+
+Attached Unit 4
+
+Royal Warden (50 points)
+Attached as: Leader (Character)
+1x Close combat weapon
+1x Relic gauss blaster
+
+Necron Warriors (210 points)
+Attached as: Bodyguard (Battleline)
+20x Necron Warrior
+20x Close combat weapon
+20x Gauss reaper
+Enhancement: Enlivened Sentinels (Upgrade)
+
+Attached Unit 5
+
+Technomancer (80 points)
+Attached as: Support (Character)
+1x Staff of light
+
+Necron Warriors (210 points)
+Attached as: Bodyguard (Battleline)
+20x Necron Warrior
+20x Close combat weapon
+20x Gauss flayer
+Enhancement: Enlivened Sentinels (Upgrade)
+
+CHARACTERS
+
+Illuminor Szeras (175 points)
+Warlord
+1x Eldritch Lance
+1x Impaling legs
+
+BATTLELINE
+
+Immortals (130 points)
+10x Immortal
+10x Close combat weapon
+10x Tesla carbine
+
+Immortals (130 points)
+10x Immortal
+10x Close combat weapon
+10x Gauss blaster
+
+OTHER DATASHEETS
+
+Canoptek Reanimator (75 points)
+2x Atomiser beam
+1x Reanimator’s claws
+
+Canoptek Reanimator (75 points)
+2x Atomiser beam
+1x Reanimator’s claws
+
+Convergence of Dominion (60 points)
+1x Transdimensional abductor
+
+Convergence of Dominion (60 points)
+1x Transdimensional abductor
+
+Convergence of Dominion (60 points)
+1x Transdimensional abductor`}
+];
+
+const MISSIONS=[
+  {id:"purge",ko:"적군 격멸",keys:["purge the foe","적군 격멸","적군격멸"]},
+  {id:"hold",ko:"점령과 유지",keys:["take and hold","점령과 유지"]},
+  {id:"recon",ko:"수색과 소탕",keys:["reconnaissance","수색과 소탕"]},
+  {id:"disrupt",ko:"방해 작전",keys:["disruption","방해 작전"]},
+  {id:"assets",ko:"최우선 자산",keys:["priority assets","최우선 자산"]}
+];
+const UNIT_RE=/^(.*\S)\s*\(([\d,]+)\s*(?:points|포인트)\)\s*$/i;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pts=s=>Number(String(s).replace(/,/g,""));
+
+function parse(p){
+  const blocks=p.text.split(/\n\s*\n/).map(b=>b.split("\n").map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
+  const t=blocks[0][0].match(UNIT_RE);
+  const head=blocks[1]||[];
+  const r={title:t?t[1]:blocks[0][0],total:t?pts(t[2]):null,detachment:"",missionText:"",size:"",sub:[],sections:[]};
+  const dIdx=head.findIndex(l=>/Detachment Points|디태치먼트 포인트/i.test(l));
+  r.detachment=dIdx>=0?head[dIdx].replace(/\s*\(\d+\s*(Detachment Points|디태치먼트 포인트)\)/,""):"";
+  r.size=head[head.length-1]||"";
+  r.missionText=head[head.length-2]||"";
+  r.sub=head.slice(0,dIdx>=0?dIdx:0);
+  r.missions=MISSIONS.filter(m=>m.keys.some(k=>r.missionText.toLowerCase().includes(k)));
+  let sec=null,group=null;
+  for(const b of blocks.slice(2)){
+    const um=b[0].match(UNIT_RE);
+    if(!um){
+      for(const line of b){
+        if(/^(Attached Unit|합류 유닛)\s*\d+/i.test(line)){
+          if(!sec){sec={name:"합류 유닛",items:[]};r.sections.push(sec)}
+          group={label:line.replace(/^Attached Unit/i,"합류 유닛"),units:[]};sec.items.push(group);
+        }else{
+          sec={name:/^(Attached Units|합류 유닛)$/i.test(line)?"합류 유닛":line,items:[]};r.sections.push(sec);group=null;
+        }
+      }
+      continue;
+    }
+    const u={name:um[1],pts:pts(um[2]),role:"",warlord:false,enh:[],gear:[]};
+    for(const line of b.slice(1)){
+      let m;
+      if(m=line.match(/^(?:Attached as|합류 방식)\s*:\s*(.*)$/))u.role=m[1];
+      else if(/^(Warlord|총사령관)$/.test(line))u.warlord=true;
+      else if(m=line.match(/^(?:Enhancements?|강화)\s*:\s*(.*)$/))u.enh.push(m[1]);
+      else u.gear.push(line);
+    }
+    if(!sec){sec={name:"유닛",items:[]};r.sections.push(sec)}
+    if(group)group.units.push(u);else sec.items.push(u);
+  }
+  return r;
+}
+const M1={"Jarry Goon":"recon","BIOS":"assets","정훈":"purge","최진혁":"hold"};
+const build=list=>list.map(p=>{const r=parse(p);r.missions=MISSIONS.filter(m=>m.id===M1[p.name]);return {...p,r}});
+const TEAMS=[{id:"c",name:"중부권팀",R:build(P)}];
+let cur={t:0,i:0};
+const roleKo=s=>s.replace(/Leader/,"리더").replace(/Bodyguard/,"경호원").replace(/Support/,"지원").replace(/\(Character\)/,"(캐릭터)").replace(/\(Battleline\)/,"(전열)");
+const chips=r=>`<div class="mchips">${r.missions.map(m=>`<span class="mchip m-${m.id}">${m.ko}</span>`).join("")||`<span class="mchip">${esc(r.missionText)}</span>`}</div>`;
+
+function unitCard(u){
+  const tags=[u.warlord?`<span class="tag wl">총사령관</span>`:"",u.role?`<span class="tag">${esc(roleKo(u.role))}</span>`:"",...u.enh.map(e=>`<span class="tag enh">강화 · ${esc(e)}</span>`)].join("");
+  return `<div class="unit"><div class="uh"><b>${esc(u.name)}</b><span class="p">${u.pts}pt</span></div>${tags?`<div class="tags">${tags}</div>`:""}${u.gear.length?`<div class="gear">${u.gear.map(esc).join(" · ")}</div>`:""}</div>`;
+}
+function sum(items){return items.reduce((a,i)=>a+(i.units?i.units.reduce((x,u)=>x+u.pts,0):i.pts),0)}
+
+function renderTeams(){
+  document.getElementById("teams").innerHTML=TEAMS.map((t,k)=>`<button role="tab" data-t="${k}" aria-selected="${k===cur.t}">${t.name}<span>${t.R.length}명</span></button>`).join("");
+}
+function renderIndex(){
+  const R=TEAMS[cur.t].R;
+  document.getElementById("idx").innerHTML=R.map((p,i)=>`<tr data-i="${i}" aria-selected="${i===cur.i}">
+    <td class="nm"><button data-i="${i}">${esc(p.name)}</button></td><td>${esc(p.faction)}</td><td class="rn">${esc(p.r.title)}</td><td>${chips(p.r)}</td><td class="pts">${p.r.total??""}</td></tr>`).join("");
+}
+function renderDetail(){
+  const p=TEAMS[cur.t].R[cur.i],r=p.r;
+  const secs=r.sections.map(s=>{
+    const body=s.items.map(it=>it.units?`<div class="group"><span class="gl">${esc(it.label)} · ${sum([it])}pt</span>${it.units.map(unitCard).join("")}</div>`:unitCard(it)).join("");
+    return `<section class="sec"><h3><span>${esc(s.name)}</span><span>${sum(s.items)}pt</span></h3><div class="units">${body}</div></section>`;
+  }).join("");
+  document.getElementById("detail").innerHTML=`
+    <div class="shead">
+      <div><div class="who">${esc(p.name)} · ${esc(p.faction)}</div><h2>${esc(r.title)}</h2></div>
+      <div class="total">${r.total??""}<span>POINTS</span></div>
+      <div class="meta">${chips(r)}${r.sub.length?`<span>${esc(r.sub.join(" · "))}</span>`:""}${r.detachment?`<span>${esc(r.detachment)}</span>`:""}<span>${esc(r.size)}</span></div>
+    </div>${secs}`;
+}
+function select(t,i,push){
+  t=Math.max(0,Math.min(TEAMS.length-1,t|0));
+  i=Math.max(0,Math.min(TEAMS[t].R.length-1,i|0));
+  cur={t,i};
+  renderTeams();renderIndex();renderDetail();
+  const h="#"+TEAMS[t].id+(i+1);
+  if(push&&location.hash!==h)history.replaceState(null,"",h);
+}
+document.getElementById("teams").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b&&+b.dataset.t!==cur.t)select(+b.dataset.t,0,true)});
+document.getElementById("idx").addEventListener("click",e=>{const tr=e.target.closest("tr[data-i]");if(tr)select(cur.t,+tr.dataset.i,true)});
+const fromHash=()=>{const m=location.hash.match(/^#[a-z](\d+)$/);return m?[0,+m[1]-1]:[0,0]};
+window.addEventListener("hashchange",()=>{const [t,i]=fromHash();select(t,i,false)});
+{const [t,i]=fromHash();select(t,i,false)}
+</script>
+
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})})}
+</script>
+</body>
+</html>
