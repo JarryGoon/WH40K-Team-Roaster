@@ -1,6 +1,6 @@
 {
-  "name": "워해머 팀전 로스터",
-  "short_name": "팀전 로스터",
+  "name": "WH40K Team Event",
+  "short_name": "WH40K Team Event",
   "description": "워해머 40K 팀전 로스터",
   "lang": "ko",
   "start_url": "./",
