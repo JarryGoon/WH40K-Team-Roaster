@@ -213,7 +213,7 @@ header.top h1{min-width:0}
   <div class="tools" id="tools"></div>
   <section class="index" aria-label="플레이어 목록">
     <table>
-      <thead><tr><th>이름</th><th>팩션</th><th>로스터</th><th>병력 전개(Force Dispositions)</th><th class="pts">포인트</th></tr></thead>
+      <thead><tr><th>이름</th><th>팩션</th><th>병력 전개(Force Dispositions)</th><th>로스터</th><th class="pts">포인트</th></tr></thead>
       <tbody id="idx"></tbody>
     </table>
   </section>
@@ -902,7 +902,7 @@ function renderTools(){
 function renderIndex(){
   const ps=team().players;
   $("#idx").innerHTML=ps.map((p,i)=>{const r=parse(p.text);return `<tr data-i="${i}" aria-selected="${i===S.i&&S.mode!=="new"}">
-    <td class="nm"><button data-i="${i}">${esc(p.name||"이름 없음")}</button></td><td>${esc(facOf(p))}</td><td class="rn">${esc(r.title||"—")}</td><td>${chip(p.mission)}</td><td class="pts">${r.total??""}</td></tr>`}).join("")
+    <td class="nm"><button data-i="${i}">${esc(p.name||"이름 없음")}</button></td><td>${esc(facOf(p))}</td><td>${chip(p.mission)}</td><td class="rn">${esc(r.title||"—")}</td><td class="pts">${r.total??""}</td></tr>`}).join("")
     ||`<tr><td colspan="5" class="empty">아직 로스터가 없습니다. "로스터 파일 넣기"로 받은 파일을 넣거나 "+ 인원 추가"로 로스터를 붙여넣으세요.</td></tr>`;
 }
 function renderDetail(){
