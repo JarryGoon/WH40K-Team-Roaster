@@ -160,6 +160,24 @@ header.top h1{min-width:0}
 .memo textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:8px 10px;width:100%;resize:vertical;min-height:64px}
 .memo textarea:focus-visible,.side select:focus-visible,.lnk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gempty-act{margin-top:10px}
+#gscore{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin-inline:-2px}
+#gscore .sb{box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.sb{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 16px;margin-bottom:12px;display:flex;flex-direction:column;gap:4px}
+.sb.win{border-top:3px solid var(--m-hold-ink)}.sb.lose{border-top:3px solid var(--accent)}.sb.tie{border-top:3px solid var(--brass)}
+.sbt{display:flex;justify-content:space-between;gap:10px;font:600 13px var(--f-display);letter-spacing:.03em;color:var(--mute)}
+.sbn{min-width:0;overflow-wrap:anywhere}.sbn.r{text-align:right}
+.sbs{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;font-variant-numeric:tabular-nums}
+.sbs b{font:700 40px/1 var(--f-display)}.sbs b:last-child{text-align:right}
+.sbs span{font:500 12px var(--f-mono);color:var(--mute);letter-spacing:.1em}
+.sb.win .sbs b:first-child,.sb.lose .sbs b:last-child{color:var(--accent)}
+.sbm{font-size:13px;color:var(--mute);text-align:center}
+.score{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;align-items:center;gap:8px}
+.vp input{font:700 18px var(--f-display);text-align:center;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:6px 4px;width:100%;font-variant-numeric:tabular-nums}
+.vp input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bp{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.bpv{font:600 15px var(--f-display);font-variant-numeric:tabular-nums}.bpv b{font-size:18px}
+.bpv.muted{color:var(--mute);font-weight:500}
+.bpd{font-size:11.5px;color:var(--mute)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:3px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -1037,6 +1055,25 @@ function setView(v,push){
   save();
   if(push){const h=S.view==="game"?"#game":`#t${S.t}-${S.i+1}`;if(location.hash!==h)history.replaceState(null,"",h)}
 }
+/* 팀전 점수표: VP 차이 0~5 → 10:10, 이후 5점마다 1BP, 51 이상 → 20:0 */
+function battlePoints(a,b){
+  if(a===""||b===""||a==null||b==null)return null;
+  a=+a;b=+b;if(!isFinite(a)||!isFinite(b))return null;
+  const d=Math.abs(a-b),w=d<=5?10:Math.min(20,10+Math.ceil((d-5)/5));
+  return a>=b?[w,20-w]:[20-w,w];
+}
+const vpVal=v=>{const n=String(v??"").trim();return n===""?"":String(Math.max(0,Math.min(999,Math.round(+n)||0)))};
+function scoreboard(home,opp){
+  const pairs=gameOf(opp).pairs;let bo=0,bt=0,vo=0,vt=0,n=0;
+  for(const op of opp.players){const pr=pairs[op.id];if(!pr)continue;const r=battlePoints(pr.vpO,pr.vpT);if(!r)continue;bo+=r[0];bt+=r[1];vo+=+pr.vpO;vt+=+pr.vpT;n++}
+  const lead=bo===bt?(n?"동점":"점수를 입력하면 합계가 계산됩니다"):(bo>bt?`${esc(home.name)} ${bo-bt}BP 앞섬`:`${esc(opp.name)} ${bt-bo}BP 앞섬`);
+  return `<div class="sb${n?(bo>bt?" win":bo<bt?" lose":" tie"):""}">
+    <div class="sbt"><span class="sbn">${esc(home.name)}</span><span class="sbn r">${esc(opp.name)}</span></div>
+    <div class="sbs"><b>${n?bo:"—"}</b><span>BP</span><b>${n?bt:"—"}</b></div>
+    <div class="sbm">${lead}${n?` · VP 합계 ${vo} : ${vt}`:""} · 점수 입력 ${n}/${opp.players.length} 매칭</div>
+  </div>`;
+}
+function bpText(pr){const r=pr&&battlePoints(pr.vpO,pr.vpT);if(!r)return `<span class="bpv muted">BP — : —</span>`;const d=(+pr.vpO)-(+pr.vpT);return `<span class="bpv">BP <b>${r[0]}</b> : <b>${r[1]}</b></span><span class="bpd">VP 차이 ${d>0?"+":""}${d}</span>`}
 function gameOf(opp){S.games=S.games||{};return S.games[opp.id]||(S.games[opp.id]={pairs:{}})}
 function renderGame(){
   const g=$("#game"),home=homeTeam(),opps=oppTeams();
@@ -1083,10 +1120,15 @@ function renderGame(){
           <b class="oname">${esc(op.name)}</b>
           ${side(op,"상대","opp")}</div>
       </div>
+      <div class="score">
+        <label class="vp"><input data-vp="vpO" data-op="${op.id}" type="number" inputmode="numeric" min="0" max="999" value="${esc(pr.vpO??"")}" placeholder="VP" aria-label="매칭 ${k+1} ${esc(home.name)} VP"></label>
+        <div class="bp" data-bp="${op.id}">${bpText(pr)}</div>
+        <label class="vp"><input data-vp="vpT" data-op="${op.id}" type="number" inputmode="numeric" min="0" max="999" value="${esc(pr.vpT??"")}" placeholder="VP" aria-label="매칭 ${k+1} ${esc(opp.name)} VP"></label>
+      </div>
       <label class="memo"><span class="ml">메모</span><textarea data-memo="${op.id}" rows="3" placeholder="배치, 주의할 유닛, 2순위 작전 등">${esc(pr.memo||"")}</textarea></label>
     </article>`;
   }).join("");
-  g.innerHTML=tabs+summary+`<div class="matches">${cards}</div>`;
+  g.innerHTML=tabs+`<div id="gscore">${scoreboard(home,opp)}</div>`+summary+`<div class="matches">${cards}</div>`;
 }
 let memoTimer=null;
 function flushMemo(){if(memoTimer){clearTimeout(memoTimer);memoTimer=null;save()}}
@@ -1103,7 +1145,16 @@ document.addEventListener("input",e=>{
   const pairs=gameOf(opp).pairs,pr=pairs[t.dataset.memo]||(pairs[t.dataset.memo]={our:"",memo:""});
   pr.memo=t.value;clearTimeout(memoTimer);memoTimer=setTimeout(()=>{memoTimer=null;save()},400);
 });
-document.addEventListener("focusout",e=>{if(e.target.matches&&e.target.matches("textarea[data-memo]"))flushMemo()});
+document.addEventListener("input",e=>{
+  const t=e.target.closest("input[data-vp]");if(!t)return;
+  const opp=oppTeams().find(o=>o.id===S.gTeam);if(!opp)return;
+  const pairs=gameOf(opp).pairs,pr=pairs[t.dataset.op]||(pairs[t.dataset.op]={our:"",memo:""});
+  pr[t.dataset.vp]=vpVal(t.value);
+  const bp=document.querySelector(`[data-bp="${t.dataset.op}"]`);if(bp)bp.innerHTML=bpText(pr);
+  $("#gscore").innerHTML=scoreboard(homeTeam(),opp);
+  clearTimeout(memoTimer);memoTimer=setTimeout(()=>{memoTimer=null;save()},400);
+});
+document.addEventListener("focusout",e=>{if(e.target.matches&&e.target.matches("textarea[data-memo],input[data-vp]"))flushMemo()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushMemo()});
 window.addEventListener("pagehide",flushMemo);
 document.addEventListener("click",e=>{
@@ -1119,9 +1170,9 @@ document.addEventListener("click",e=>{
     S.view="roster";S.t=tIdx;select(tIdx,Math.max(0,pIdx),false);setView("roster",true);
     window.scrollTo({top:$("#detail").offsetTop-12});return;
   }
-  if(b.dataset.act==="resetgame"){
+  if(b.dataset.act==="resetgame"){flushMemo();
     const opp=oppTeams().find(o=>o.id===S.gTeam);if(!opp)return;
-    ask(`vs ${opp.name} 매칭을 초기화할까요?`,"이 상대팀과의 매칭과 메모가 모두 지워지고, 되돌릴 수 없습니다.","초기화").then(ok=>{
+    ask(`vs ${opp.name} 매칭을 초기화할까요?`,"이 상대팀과의 매칭, 점수, 메모가 모두 지워지고, 되돌릴 수 없습니다.","초기화").then(ok=>{
       if(!ok)return;S.games[opp.id]={pairs:{}};save();renderGame();toast("매칭을 초기화했습니다");
     });
   }
