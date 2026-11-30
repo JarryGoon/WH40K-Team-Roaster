@@ -93,7 +93,16 @@ h1 small{display:block;font:400 11px var(--f-mono);letter-spacing:.14em;color:va
 .tag.enh{background:transparent;border:1px solid var(--brass);color:var(--brass)}
 .gear{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
 .teams{align-items:center}
+.teams{flex-wrap:wrap}
 .teams .add{margin-left:auto}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.tools .sp{flex:1}
+.tools .file{display:inline-flex;align-items:center}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rf{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.rf input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:6px 10px;flex:1 1 200px;min-width:0}
+.efh h2 small{font:500 13px var(--f-body);color:var(--mute);margin-left:6px}
+.meta .ml{font:500 11px var(--f-mono);letter-spacing:.08em;color:var(--mute)}
 .btn{font:600 14px var(--f-body);padding:8px 14px;border-radius:3px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .btn.sm{font-size:12px;padding:5px 10px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -126,9 +135,10 @@ td.empty{border:0;text-align:center}
     <div class="asof">2026-11-20 기준</div>
   </header>
   <div class="teams" role="tablist" aria-label="팀 선택" id="teams"></div>
+  <div class="tools" id="tools"></div>
   <section class="index" aria-label="플레이어 목록">
     <table>
-      <thead><tr><th>이름</th><th>팩션</th><th>로스터</th><th>1순위 미션</th><th class="pts">포인트</th></tr></thead>
+      <thead><tr><th>이름</th><th>팩션</th><th>로스터</th><th>병력 전개(Force Dispositions)</th><th class="pts">포인트</th></tr></thead>
       <tbody id="idx"></tbody>
     </table>
   </section>
@@ -675,10 +685,14 @@ const MISSIONS=[
   {id:"disrupt",ko:"방해 작전",en:"Disruption",keys:["disruption","방해 작전"]},
   {id:"assets",ko:"최우선 자산",en:"Priority Assets",keys:["priority assets","최우선 자산"]}
 ];
+const FACTIONS=["Adepta Sororitas","Adeptus Custodes","Adeptus Mechanicus","Aeldari","Astra Militarum","Black Templars","Blood Angels","Chaos Daemons","Chaos Knights","Chaos Space Marines","Dark Angels","Death Guard","Deathwatch","Drukhari","Emperor's Children","Genestealer Cults","Grey Knights","Imperial Agents","Imperial Knights","Leagues of Votann","Necrons","Orks","T'au Empire","Thousand Sons","Tyranids","World Eaters","Ultramarines","White Scars","Iron Hands","Imperial Fists","Salamanders","Raven Guard","Space Wolves","Space Marines"];
+const FACTION_KO={"아뎁타 소로리타스":"Adepta Sororitas","소로리타스":"Adepta Sororitas","아뎁투스 커스토디스":"Adeptus Custodes","커스토디스":"Adeptus Custodes","아뎁투스 메카니쿠스":"Adeptus Mechanicus","메카니쿠스":"Adeptus Mechanicus","엘다리":"Aeldari","아엘다리":"Aeldari","아스트라 밀리타룸":"Astra Militarum","블랙 템플러":"Black Templars","블러드 엔젤":"Blood Angels","카오스 데몬":"Chaos Daemons","카오스 나이트":"Chaos Knights","카오스 스페이스 마린":"Chaos Space Marines","다크 엔젤":"Dark Angels","데스 가드":"Death Guard","데스워치":"Deathwatch","드루카리":"Drukhari","엠퍼러스 칠드런":"Emperor's Children","진스틸러 컬트":"Genestealer Cults","그레이 나이트":"Grey Knights","임페리얼 에이전트":"Imperial Agents","임페리얼 나이트":"Imperial Knights","리그 오브 보탄":"Leagues of Votann","보탄":"Leagues of Votann","네크론":"Necrons","오크":"Orks","타우":"T'au Empire","타우 엠파이어":"T'au Empire","사우전드 선즈":"Thousand Sons","타이라니드":"Tyranids","월드 이터":"World Eaters","울트라마린":"Ultramarines","화이트 스카":"White Scars","아이언 핸드":"Iron Hands","임페리얼 피스트":"Imperial Fists","샐러맨더":"Salamanders","레이븐 가드":"Raven Guard","스페이스 울프":"Space Wolves","아뎁투스 아스타르테스":"Space Marines","스페이스 마린":"Space Marines"};
 const UNIT_RE=/^(.*\S)\s*[\(\[]([\d,]+)\s*(?:points|포인트)[\)\]]\s*$/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pts=s=>Number(String(s).replace(/,/g,""));
 const $=s=>document.querySelector(s);
+const rid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const DISP="병력 전개";
 
 /* 리스트 빌더에서 내보낸 텍스트를 그대로 붙여넣어도 읽을 수 있게 정리 */
 function normalize(t){
@@ -689,16 +703,17 @@ function normalize(t){
 }
 function parse(text){
   const blocks=normalize(text).split(/\n\s*\n/).map(b=>b.split("\n").map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
-  const r={title:"",total:null,detachment:"",missionText:"",size:"",sub:[],sections:[],units:0};
+  const r={title:"",total:null,detachment:"",missionText:"",size:"",sub:[],headLines:[],sections:[],units:0};
   if(!blocks.length)return r;
   const t=blocks[0][0].match(UNIT_RE);
   r.title=t?t[1]:blocks[0][0];r.total=t?pts(t[2]):null;
   const head=blocks[1]||[];
+  r.headLines=[...blocks[0].slice(1),...head];
   const dIdx=head.findIndex(l=>/Detachment Points|디태치먼트 포인트/i.test(l));
-  r.detachment=dIdx>=0?head[dIdx].replace(/\s*\([\d/]+\s*(Detachment Points|디태치먼트 포인트)\)/i,""):"";
+  r.detachment=dIdx>=0?head[dIdx].replace(/^Detachments?:\s*/i,"").replace(/\s*\([\d/]+\s*(Detachment Points|디태치먼트 포인트)\)/i,""):"";
   r.size=head[head.length-1]||"";
   r.missionText=head[head.length-2]||"";
-  r.sub=head.slice(0,dIdx>=0?dIdx:0);
+  r.sub=[...blocks[0].slice(1).filter(l=>!/^Battle Size/i.test(l)),...head.slice(0,dIdx>=0?dIdx:0)];
   let sec=null,group=null;
   for(const b of blocks.slice(2)){
     const um=b[0].match(UNIT_RE);
@@ -729,44 +744,77 @@ function parse(text){
 }
 function sum(items){return items.reduce((a,i)=>a+(i.units?i.units.reduce((x,u)=>x+u.pts,0):i.pts),0)}
 const unitTotal=r=>r.sections.reduce((a,s)=>a+sum(s.items),0);
-const detectMission=r=>(MISSIONS.find(m=>m.keys.some(k=>r.missionText.toLowerCase().includes(k)))||{}).id||"";
+function detectMission(r){
+  for(const l of [r.missionText,...r.headLines]){const low=String(l).toLowerCase();const m=MISSIONS.find(x=>x.keys.some(k=>low.includes(k)));if(m)return m.id}
+  return "";
+}
+const fnorm=s=>String(s).toLowerCase().replace(/[\s'’\-]/g,"");
+function detectFaction(r){
+  const c=[...r.sub].reverse();
+  for(const l of c){const n=fnorm(l);const f=FACTIONS.find(x=>fnorm(x)===n);if(f)return f;const k=Object.keys(FACTION_KO).find(x=>fnorm(x)===n);if(k)return FACTION_KO[k]}
+  for(const l of c){const n=fnorm(l);const f=FACTIONS.find(x=>n.includes(fnorm(x)));if(f)return f;const k=Object.keys(FACTION_KO).find(x=>n.includes(fnorm(x)));if(k)return FACTION_KO[k]}
+  return c[0]||"";
+}
 
 /* 저장: 이 기기(브라우저)에만 보관 */
-const STORE="wh40k-team-roster";
+const STORE="wh40k-roster-v2",OLD_STORE="wh40k-team-roster",HOME="home";
 const M1={"Jarry Goon":"recon","BIOS":"assets","정훈":"purge","최진혁":"hold"};
-const DEFAULTS=()=>P.map((p,i)=>({id:"d"+i,name:p.name,faction:p.faction,mission:M1[p.name]||"",text:p.text}));
-const S={team:"중부권팀",players:[],edited:false,i:0,mode:"view",confirmDel:false,confirmReset:false,draft:null};
+const homeDefaults=()=>({id:HOME,name:"중부권팀",edited:false,players:P.map((p,i)=>({id:"d"+i,name:p.name,faction:p.faction,mission:M1[p.name]||"",text:p.text}))});
+const S={teams:[],t:0,i:0,mode:"view",draft:null,confirm:null,renaming:false};
+const team=()=>S.teams[S.t];
 function load(){
-  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.players)){S.players=d.players;S.edited=true;return}}}catch(e){}
-  S.players=DEFAULTS();S.edited=false;
+  try{const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.teams)&&d.teams.length){S.teams=d.teams;S.t=Math.max(0,Math.min(d.t|0,d.teams.length-1));return}}}catch(e){}
+  const home=homeDefaults();
+  try{const old=localStorage.getItem(OLD_STORE);if(old){const d=JSON.parse(old);if(d&&Array.isArray(d.players)){home.players=d.players;home.edited=true}}}catch(e){}
+  S.teams=[home];S.t=0;
 }
 function save(){
-  try{localStorage.setItem(STORE,JSON.stringify({players:S.players,savedAt:Date.now()}));S.edited=true;return true}
+  try{localStorage.setItem(STORE,JSON.stringify({teams:S.teams,t:S.t,savedAt:Date.now()}));return true}
   catch(e){toast("저장하지 못했습니다. 브라우저 저장 공간 설정을 확인하세요.");return false}
 }
-function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2400)}
+const touched=()=>{if(team().id===HOME)team().edited=true};
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
+function arm(kind,rerender){S.confirm=kind;rerender();clearTimeout(arm._t);arm._t=setTimeout(()=>{if(S.confirm===kind){S.confirm=null;rerender()}},3000)}
 
 const roleKo=s=>s.replace(/Leader/i,"리더").replace(/Bodyguard/i,"경호원").replace(/Support/i,"지원").replace(/\(Character\)/i,"(캐릭터)").replace(/\(Battleline\)/i,"(전열)");
-const chip=id=>{const m=MISSIONS.find(x=>x.id===id);return `<div class="mchips">${m?`<span class="mchip m-${m.id}">${m.ko}</span>`:`<span class="mchip">미정</span>`}</div>`};
+const chip=id=>{const m=MISSIONS.find(x=>x.id===id);return `<div class="mchips">${m?`<span class="mchip m-${m.id}" title="${m.en}">${m.ko}</span>`:`<span class="mchip">미정</span>`}</div>`};
+const facOf=p=>p.faction||detectFaction(parse(p.text));
 function unitCard(u){
   const tags=[u.warlord?`<span class="tag wl">총사령관</span>`:"",u.role?`<span class="tag">${esc(roleKo(u.role))}</span>`:"",...u.enh.map(e=>`<span class="tag enh">강화 · ${esc(e)}</span>`)].join("");
   return `<div class="unit"><div class="uh"><b>${esc(u.name)}</b><span class="p">${u.pts}pt</span></div>${tags?`<div class="tags">${tags}</div>`:""}${u.gear.length?`<div class="gear">${u.gear.map(esc).join(" · ")}</div>`:""}</div>`;
 }
 
 function renderTeams(){
-  $("#teams").innerHTML=`<button role="tab" aria-selected="true">${esc(S.team)}<span>${S.players.length}명</span></button>
-    <button class="btn add" data-act="new" type="button">+ 인원 추가</button>`;
+  $("#teams").innerHTML=S.teams.map((tm,k)=>`<button role="tab" data-team="${k}" aria-selected="${k===S.t}">${esc(tm.name)}<span>${tm.players.length}명</span></button>`).join("")
+    +`<button class="btn add" data-act="addteam" type="button">+ 상대팀 추가</button>`;
+}
+function renderTools(){
+  const tm=team(),home=tm.id===HOME;
+  if(S.renaming){
+    $("#tools").innerHTML=`<form id="rf" class="rf"><input id="r-name" value="${esc(tm.name)}" aria-label="팀 이름" maxlength="30"><button class="btn primary sm" type="submit">저장</button><button class="btn ghost sm" type="button" data-act="cancelrename">취소</button></form>`;
+    $("#rf").addEventListener("submit",e=>{e.preventDefault();const v=$("#r-name").value.trim();if(!v){toast("팀 이름을 입력하세요");return}tm.name=v;S.renaming=false;save();render()});
+    $("#r-name").focus();$("#r-name").select();return;
+  }
+  const canShare=!!(navigator.canShare&&window.File&&navigator.canShare({files:[new File(["x"],"x.json",{type:"application/json"})]}));
+  $("#tools").innerHTML=`
+    <button class="btn sm" data-act="new" type="button">+ 인원 추가</button>
+    <label class="btn sm file">로스터 파일 넣기<input id="file" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label>
+    <button class="btn sm" data-act="export" type="button" ${tm.players.length?"":"disabled"}>팀 내보내기</button>
+    ${canShare&&tm.players.length?`<button class="btn sm" data-act="share" type="button">공유</button>`:""}
+    ${home?"":`<span class="sp"></span><button class="btn ghost sm" data-act="rename" type="button">이름 바꾸기</button><button class="btn danger sm" data-act="delteam" type="button">${S.confirm==="delteam"?"정말 팀 삭제":"팀 삭제"}</button>`}`;
+  $("#file").addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)importFiles(fs)});
 }
 function renderIndex(){
-  $("#idx").innerHTML=S.players.map((p,i)=>{const r=parse(p.text);return `<tr data-i="${i}" aria-selected="${i===S.i&&S.mode!=="new"}">
-    <td class="nm"><button data-i="${i}">${esc(p.name||"이름 없음")}</button></td><td>${esc(p.faction)}</td><td class="rn">${esc(r.title||"—")}</td><td>${chip(p.mission)}</td><td class="pts">${r.total??""}</td></tr>`}).join("")
-    ||`<tr><td colspan="5" class="empty">등록된 인원이 없습니다. 위의 "+ 인원 추가"로 로스터를 넣어보세요.</td></tr>`;
+  const ps=team().players;
+  $("#idx").innerHTML=ps.map((p,i)=>{const r=parse(p.text);return `<tr data-i="${i}" aria-selected="${i===S.i&&S.mode!=="new"}">
+    <td class="nm"><button data-i="${i}">${esc(p.name||"이름 없음")}</button></td><td>${esc(facOf(p))}</td><td class="rn">${esc(r.title||"—")}</td><td>${chip(p.mission)}</td><td class="pts">${r.total??""}</td></tr>`}).join("")
+    ||`<tr><td colspan="5" class="empty">아직 로스터가 없습니다. "로스터 파일 넣기"로 받은 파일을 넣거나 "+ 인원 추가"로 로스터를 붙여넣으세요.</td></tr>`;
 }
 function renderDetail(){
   const el=$("#detail");
   if(S.mode!=="view"){el.innerHTML=renderEditor();bindEditor();return}
-  const p=S.players[S.i];
-  if(!p){el.innerHTML=`<div class="empty">왼쪽 위 "+ 인원 추가"로 첫 로스터를 넣어보세요.</div>`;return}
+  const p=team().players[S.i];
+  if(!p){el.innerHTML=`<div class="empty">${team().id===HOME?"로스터가 없습니다.":"상대팀이 보내준 로스터 파일(.json)이나 리스트 빌더에서 내보낸 텍스트 파일(.txt)을 \"로스터 파일 넣기\"로 넣으면 로스터와 병력 전개를 볼 수 있습니다."}</div>`;return}
   const r=parse(p.text);
   const secs=r.sections.map(s=>{
     const body=s.items.map(it=>it.units?`<div class="group"><span class="gl">${esc(it.label)} · ${sum([it])}pt</span>${it.units.map(unitCard).join("")}</div>`:unitCard(it)).join("");
@@ -774,22 +822,22 @@ function renderDetail(){
   }).join("")||`<div class="empty">로스터 내용이 비어 있습니다. "수정"을 눌러 로스터 텍스트를 붙여넣으세요.</div>`;
   el.innerHTML=`
     <div class="shead">
-      <div><div class="who">${esc(p.name)} · ${esc(p.faction)}</div><h2>${esc(r.title||"로스터 없음")}</h2></div>
+      <div><div class="who">${esc(p.name)} · ${esc(facOf(p))}</div><h2>${esc(r.title||"로스터 없음")}</h2></div>
       <div class="total">${r.total??"—"}<span>POINTS</span></div>
-      <div class="meta">${chip(p.mission)}${r.sub.length?`<span>${esc(r.sub.join(" · "))}</span>`:""}${r.detachment?`<span>${esc(r.detachment)}</span>`:""}${r.size?`<span>${esc(r.size)}</span>`:""}</div>
-      <div class="acts"><button class="btn" data-act="edit" type="button">수정</button><button class="btn danger" data-act="del" type="button">${S.confirmDel?"정말 삭제":"삭제"}</button></div>
+      <div class="meta"><span class="ml">${DISP}</span>${chip(p.mission)}${r.sub.length?`<span>${esc(r.sub.join(" · "))}</span>`:""}${r.detachment?`<span>${esc(r.detachment)}</span>`:""}${r.size?`<span>${esc(r.size)}</span>`:""}</div>
+      <div class="acts"><button class="btn" data-act="edit" type="button">수정</button><button class="btn danger" data-act="del" type="button">${S.confirm==="del"?"정말 삭제":"삭제"}</button></div>
     </div>${secs}`;
 }
 function renderEditor(){
   const d=S.draft;
   const opts=`<option value="">로스터에서 자동 인식</option>`+MISSIONS.map(m=>`<option value="${m.id}" ${d.mission===m.id?"selected":""}>${m.ko} (${m.en})</option>`).join("");
   return `<form id="ef" class="ef" autocomplete="off">
-    <div class="efh"><h2>${S.mode==="new"?"인원 추가":"로스터 수정"}</h2>
+    <div class="efh"><h2>${S.mode==="new"?"인원 추가":"로스터 수정"} <small>${esc(team().name)}</small></h2>
       <div class="acts"><button type="button" class="btn ghost" data-act="cancel">취소</button><button type="submit" class="btn primary">저장</button></div></div>
     <div class="frow">
       <label class="f">이름<input id="f-name" value="${esc(d.name)}" required placeholder="예: Jarry Goon"></label>
-      <label class="f">팩션<input id="f-fac" list="factions" value="${esc(d.faction)}" placeholder="예: Dark Angels"></label>
-      <label class="f">1순위 미션<select id="f-mis">${opts}</select></label>
+      <label class="f">팩션<input id="f-fac" list="factions" value="${esc(d.faction)}" placeholder="비워두면 로스터에서 자동 인식"></label>
+      <label class="f">${DISP} (Force Dispositions)<select id="f-mis">${opts}</select></label>
     </div>
     <label class="f">로스터 — 리스트 빌더에서 내보낸 텍스트를 그대로 붙여넣으세요<textarea id="f-text" class="mono" rows="18" spellcheck="false">${esc(d.text)}</textarea></label>
     <p class="chk" id="f-chk"></p>
@@ -798,9 +846,9 @@ function renderEditor(){
 function checkDraft(){
   const r=parse($("#f-text").value),c=$("#f-chk");
   if(!r.units){c.className="chk warn";c.textContent="유닛을 찾지 못했습니다. 내보낸 텍스트 전체를 붙여넣었는지 확인하세요.";return}
-  const s=unitTotal(r),ok=r.total===s;
+  const s=unitTotal(r),ok=r.total===s,f=detectFaction(r),m=MISSIONS.find(x=>x.id===detectMission(r));
   c.className="chk "+(ok?"ok":"warn");
-  c.textContent=`유닛 ${r.units}개 인식 · 유닛 합계 ${s}pt / 로스터 총점 ${r.total??"?"}pt`+(ok?" · 일치":" · 합계가 다릅니다");
+  c.textContent=`유닛 ${r.units}개 · 합계 ${s}pt / 총점 ${r.total??"?"}pt${ok?" 일치":" (합계가 다릅니다)"} · 인식된 팩션: ${f||"없음"} · ${DISP}: ${m?m.ko:"없음"}`;
 }
 function bindEditor(){
   $("#f-text").addEventListener("input",checkDraft);checkDraft();
@@ -809,47 +857,114 @@ function bindEditor(){
 }
 function commit(){
   const name=$("#f-name").value.trim();if(!name){toast("이름을 입력하세요");$("#f-name").focus();return}
-  const text=$("#f-text").value;
-  const p={id:S.draft.id,name,faction:$("#f-fac").value.trim(),mission:$("#f-mis").value||detectMission(parse(text)),text};
-  if(S.mode==="new"){S.players.push(p);S.i=S.players.length-1}else{S.players[S.i]=p}
+  const text=$("#f-text").value,r=parse(text);
+  const p={id:S.draft.id,name,faction:$("#f-fac").value.trim()||detectFaction(r),mission:$("#f-mis").value||detectMission(r),text};
+  const ps=team().players;
+  if(S.mode==="new"){ps.push(p);S.i=ps.length-1}else{ps[S.i]=p}
+  touched();
   if(save()){S.mode="view";S.draft=null;render();toast("저장했습니다")}
 }
 
-function renderFoot(){
-  $("#foot").innerHTML=`<span>수정 내용은 이 기기에만 저장되고, 다른 사람의 앱에는 반영되지 않습니다.${S.edited?" · 이 기기에서 수정됨":""}</span>
-    ${S.edited?`<button class="btn ghost sm" data-act="reset" type="button">${S.confirmReset?"정말 되돌리기":"기본 로스터로 되돌리기"}</button>`:""}`;
+/* 팀 파일 내보내기 / 넣기 */
+const ymd=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`};
+function teamFile(){
+  const tm=team();
+  const data={format:"wh40k-team-roster",version:1,team:tm.name,exportedAt:new Date().toISOString(),players:tm.players.map(({name,faction,mission,text})=>({name,faction:faction||detectFaction(parse(text)),mission,text}))};
+  const tag=tm.name.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  const name=`WH40K-roster-${tag?tag+"-":""}${ymd()}.json`;
+  return new File([JSON.stringify(data,null,2)],name,{type:"application/json"});
 }
-function render(){renderTeams();renderIndex();renderDetail();renderFoot()}
-function select(i,push){
-  S.i=Math.max(0,Math.min(S.players.length-1,i|0));S.mode="view";S.draft=null;S.confirmDel=false;
+const tm0=()=>team().name;
+function exportTeam(){
+  const f=teamFile(),url=URL.createObjectURL(f),a=document.createElement("a");
+  a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast(`${tm0()} 로스터를 ${f.name} 파일로 저장했습니다`);
+}
+async function shareTeam(){
+  const f=teamFile();
+  try{await navigator.share({files:[f],title:f.name})}catch(e){if(e&&e.name!=="AbortError")exportTeam()}
+}
+async function importFiles(files){
+  const tm=team();let added=0,fileTeam=null,bad=0;
+  const upsert=p=>{
+    const r=parse(p.text);
+    if(!MISSIONS.some(m=>m.id===p.mission))p.mission=detectMission(r);
+    if(!p.faction)p.faction=detectFaction(r);
+    const k=tm.players.findIndex(x=>x.name===p.name);
+    p.id=k>=0?tm.players[k].id:"u"+rid();
+    if(k>=0)tm.players[k]=p;else tm.players.push(p);
+    added++;
+  };
+  for(const f of files){
+    let txt="";try{txt=await f.text()}catch(e){bad++;continue}
+    let d=null;try{d=JSON.parse(txt)}catch(e){}
+    if(d&&Array.isArray(d.players)){
+      fileTeam=fileTeam||(typeof d.team==="string"?d.team.slice(0,30):null);
+      for(const p of d.players){if(p&&typeof p.text==="string")upsert({name:String(p.name||"이름 없음").slice(0,40),faction:String(p.faction||"").slice(0,60),mission:String(p.mission||""),text:p.text})}
+    }else if(d===null&&parse(txt).units){
+      upsert({name:f.name.replace(/\.[^.]+$/,"").slice(0,40),faction:"",mission:"",text:txt});
+    }else bad++;
+  }
+  if(!added){toast("읽을 수 있는 로스터가 없습니다. 이 앱에서 내보낸 .json 파일이나 리스트 빌더의 .txt 파일을 넣어주세요.");return}
+  if(fileTeam&&tm.id!==HOME&&/^상대팀( \d+)?$/.test(tm.name))tm.name=fileTeam;
+  touched();
+  if(save()){S.mode="view";S.i=0;render();toast(`로스터 ${added}개를 넣었습니다${bad?` (읽지 못한 파일 ${bad}개)`:""}`)}
+}
+
+function renderFoot(){
+  const tm=team();
+  $("#foot").innerHTML=`<span>수정 내용은 이 기기에만 저장됩니다. 다른 사람과 나누려면 "팀 내보내기"로 파일을 보내세요.${tm.id===HOME&&tm.edited?" · 이 기기에서 수정됨":""}</span>
+    ${tm.id===HOME&&tm.edited?`<button class="btn ghost sm" data-act="reset" type="button">${S.confirm==="reset"?"정말 되돌리기":"기본 로스터로 되돌리기"}</button>`:""}`;
+}
+function render(){renderTeams();renderTools();renderIndex();renderDetail();renderFoot()}
+function select(t,i,push){
+  S.t=Math.max(0,Math.min(S.teams.length-1,t|0));
+  S.i=Math.max(0,Math.min(team().players.length-1,i|0));
+  S.mode="view";S.draft=null;S.confirm=null;S.renaming=false;
   render();
-  const h="#c"+(S.i+1);if(push&&location.hash!==h)history.replaceState(null,"",h);
+  const h=`#t${S.t}-${S.i+1}`;if(push&&location.hash!==h)history.replaceState(null,"",h);
 }
 
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button,tr[data-i]");if(!b)return;
-  if(b.matches("tr[data-i]")||b.dataset.i!==undefined){select(+(b.dataset.i??b.closest("tr").dataset.i),true);return}
+  const b=e.target.closest("button,tr[data-i]");if(!b||b.disabled)return;
+  if(b.dataset.team!==undefined){const k=+b.dataset.team;if(k!==S.t){S.t=k;save();select(k,0,true)}return}
+  if(b.matches("tr[data-i]")||b.dataset.i!==undefined){select(S.t,+(b.dataset.i??b.closest("tr").dataset.i),true);return}
   const a=b.dataset.act;
-  if(a==="new"){S.mode="new";S.draft={id:"u"+Date.now().toString(36),name:"",faction:"",mission:"",text:""};render();window.scrollTo({top:$("#detail").offsetTop-12,behavior:"smooth"});return}
-  if(a==="edit"){S.mode="edit";S.draft={...S.players[S.i]};render();return}
+  if(a==="new"){S.mode="new";S.draft={id:"u"+rid(),name:"",faction:"",mission:"",text:""};render();window.scrollTo({top:$("#detail").offsetTop-12,behavior:"smooth"});return}
+  if(a==="edit"){S.mode="edit";S.draft={...team().players[S.i]};render();return}
   if(a==="cancel"){S.mode="view";S.draft=null;render();return}
   if(a==="del"){
-    if(!S.confirmDel){S.confirmDel=true;renderDetail();setTimeout(()=>{if(S.confirmDel){S.confirmDel=false;if(S.mode==="view")renderDetail()}},3000);return}
-    const n=S.players[S.i].name;S.players.splice(S.i,1);S.confirmDel=false;
+    if(S.confirm!=="del"){arm("del",renderDetail);return}
+    const n=team().players[S.i].name;team().players.splice(S.i,1);S.confirm=null;touched();
     if(save()){S.i=Math.max(0,S.i-1);render();toast(`${n} 로스터를 삭제했습니다`)}
     return;
   }
+  if(a==="addteam"){
+    let n=1;while(S.teams.some(x=>x.name==="상대팀 "+n))n++;
+    S.teams.push({id:"t"+rid(),name:"상대팀 "+n,players:[]});save();select(S.teams.length-1,0,true);
+    toast("상대팀을 추가했습니다. \"로스터 파일 넣기\"로 받은 파일을 넣으세요.");return;
+  }
+  if(a==="rename"){S.renaming=true;renderTools();return}
+  if(a==="cancelrename"){S.renaming=false;renderTools();return}
+  if(a==="delteam"){
+    if(S.confirm!=="delteam"){arm("delteam",renderTools);return}
+    const n=team().name;S.teams.splice(S.t,1);S.confirm=null;
+    if(save()){select(0,0,true);toast(`${n} 팀을 삭제했습니다`)}
+    return;
+  }
+  if(a==="export"){exportTeam();return}
+  if(a==="share"){shareTeam();return}
   if(a==="reset"){
-    if(!S.confirmReset){S.confirmReset=true;renderFoot();setTimeout(()=>{S.confirmReset=false;renderFoot()},3000);return}
-    try{localStorage.removeItem(STORE)}catch(err){}
-    S.confirmReset=false;load();S.i=0;S.mode="view";render();toast("기본 로스터로 되돌렸습니다");
+    if(S.confirm!=="reset"){arm("reset",renderFoot);return}
+    S.teams[S.teams.findIndex(x=>x.id===HOME)]=homeDefaults();S.confirm=null;
+    if(save()){select(S.t,0,false);toast("기본 로스터로 되돌렸습니다")}
   }
 });
-const fromHash=()=>{const m=location.hash.match(/^#[a-z](\d+)$/);return m?+m[1]-1:0};
-window.addEventListener("hashchange",()=>select(fromHash(),false));
+const fromHash=()=>{let m=location.hash.match(/^#t(\d+)-(\d+)$/);if(m)return [+m[1],+m[2]-1];m=location.hash.match(/^#[a-z](\d+)$/);return m?[0,+m[1]-1]:[S.t,0]};
+window.addEventListener("hashchange",()=>{const [t,i]=fromHash();select(t,i,false)});
 load();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-select(fromHash(),false);
+{const [t,i]=fromHash();select(t,i,false)}
 </script>
 
 <script>
