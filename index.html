@@ -230,6 +230,14 @@ header.top h1{min-width:0}
 .cand.ro{display:flex;gap:8px;align-items:center}
 .mchip.big{font-size:13.5px;padding:4px 10px;white-space:normal}
 .memo.ro p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.rpop{width:min(920px,calc(100% - 16px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);box-shadow:0 16px 48px rgba(0,0,0,.4)}
+.rpop[open]{display:flex;flex-direction:column}
+.rpop::backdrop{background:rgba(10,12,14,.6)}
+.rp-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);font:600 14px var(--f-display);letter-spacing:.03em;color:var(--mute)}
+.rp-h span{min-width:0;overflow-wrap:anywhere}
+.rp-h form{margin:0;flex:none}
+.rp-b{overflow:auto;padding:16px;overscroll-behavior:contain}
+.rp-b .shead{margin-top:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:3px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -262,6 +270,10 @@ header.top h1{min-width:0}
   <footer class="foot" id="foot"></footer>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
+<dialog id="rp" class="rpop" aria-labelledby="rp-t">
+  <div class="rp-h"><span id="rp-t"></span><form method="dialog"><button class="btn ghost sm" value="close">닫기</button></form></div>
+  <div class="rp-b" id="rp-b"></div>
+</dialog>
 <dialog id="ask" class="ask" aria-labelledby="ask-t">
   <form method="dialog">
     <h2 id="ask-t"></h2>
@@ -698,10 +710,10 @@ function scoreHTML(home,opp,game){
       <div class="mrow">
         <div class="side ours"><span class="lab">${esc(home.name)}</span>
           <select data-pair="${op.id}" aria-label="매칭 ${k+1} 우리팀 선수">${opts}</select>
-          <div class="fx">${our?pInfo(our):`<span class="muted">아직 정하지 않았습니다</span>`}</div>${our?chip(our.mission):""}</div>
+          <div class="fx">${our?pInfo(our):`<span class="muted">아직 정하지 않았습니다</span>`}</div>${our?chip(our.mission)+`<button class="lnk" data-viewp="home:${our.id}" type="button">로스터 보기</button>`:""}</div>
         <div class="vs">VS</div>
         <div class="side theirs"><span class="lab">${esc(opp.name)}</span>
-          <b class="oname">${esc(op.name)}</b><div class="fx">${pInfo(op)}</div>${chip(op.mission)}</div>
+          <b class="oname">${esc(op.name)}</b><div class="fx">${pInfo(op)}</div>${chip(op.mission)}<button class="lnk" data-viewp="opp:${op.id}" type="button">로스터 보기</button></div>
       </div>
       <div class="score">
         <label class="vp"><input data-vp="vpO" data-op="${op.id}" type="number" inputmode="numeric" min="0" max="999" value="${esc(m.vpO??"")}" placeholder="VP" aria-label="매칭 ${k+1} ${esc(home.name)} VP"></label>
@@ -753,12 +765,9 @@ document.addEventListener("click",e=>{
   const a=b.dataset.act;
   if(a==="toviewer"){setView("roster",true);return}
   if(b.dataset.viewp){
-    flushGame();
     const [kind,id]=b.dataset.viewp.split(":");
-    const tIdx=kind==="home"?S.teams.findIndex(x=>x.id===HOME):S.teams.findIndex(x=>x.id===S.gTeam);
-    const pIdx=S.teams[tIdx].players.findIndex(p=>p.id===id);
-    S.view="roster";select(tIdx,Math.max(0,pIdx),false);setView("roster",true);
-    window.scrollTo({top:$("#detail").offsetTop-12});return;
+    const tm=kind==="home"?homeTeam():curOpp();const pl=tm&&tm.players.find(p=>p.id===id);
+    if(pl)openRoster(pl,tm.name);return;
   }
   const opp=curOpp();if(!opp)return;const game=gameOf(opp);
   if(a==="fillstrat"){
@@ -778,6 +787,14 @@ document.addEventListener("click",e=>{
   if(a==="img"||a==="imgshare"){flushGame();exportImage(a==="imgshare");return}
 });
 
+/* 로스터 팝업 */
+function openRoster(p,teamName){
+  const d=$("#rp");
+  $("#rp-t").textContent=`${teamName} · ${p.name}`;
+  $("#rp-b").innerHTML=rosterBody(p,"");
+  if(d.showModal){d.showModal();$("#rp-b").scrollTop=0}
+}
+$("#rp").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 /* ---------- 이미지로 내보내기 (캔버스에 직접 그림, 오프라인에서도 동작) ---------- */
 const IMG={bg:"#111417",panel:"#1A1F24",ink:"#E3E7EA",mute:"#8E99A4",line:"#2E363E",accent:"#D0573F",brass:"#C9A24B",
   m:{purge:["#4A1F1A","#F2A79A"],hold:["#1C3B23","#8FD49E"],recon:["#133C35","#7FDCC6"],disrupt:["#1B2D4A","#9DBEEE"],assets:["#43391A","#EBCF6A"]}};
