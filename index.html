@@ -500,11 +500,13 @@ function commit(){
 
 /* 팀 파일 내보내기 / 넣기 */
 const ymd=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`};
+/* 파일 이름: 팀 이름 + 내보낸 시각(초 단위) */
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`};
+const fileTag=s=>String(s||"").trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"_").replace(/\s+/g,"_").replace(/^[._]+|[._]+$/g,"").slice(0,40)||"team";
 function teamFile(){
   const tm=team();
   const data={format:"wh40k-team-roster",version:1,team:tm.name,exportedAt:new Date().toISOString(),players:tm.players.map(({name,faction,mission,text})=>({name,faction:faction||detectFaction(parse(text)),mission,text}))};
-  const tag=tm.name.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
-  const name=`WH40K-roster-${tag?tag+"-":""}${ymd()}.json`;
+  const name=`WH40K-roster-${fileTag(homeTeam().name)}-${stamp()}.json`;
   return new File([JSON.stringify(data,null,2)],name,{type:"application/json"});
 }
 const tm0=()=>team().name;
@@ -907,8 +909,7 @@ async function exportImage(share,kind=S.gTab,home=homeTeam(),opp=curOpp(),game,w
   toast("이미지를 만드는 중…");
   const canvas=await drawImage(kind,home,opp,game||gameOf(opp),when||Date.now());
   const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
-  const tag=opp.name.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
-  const name=`WH40K-${kind==="score"?"score":"strategy"}-${tag?tag+"-":""}${ymd()}.png`;
+  const name=`WH40K-${kind==="score"?"score":"strategy"}-${fileTag(opp.name)}-${stamp()}.png`;
   if(share){
     try{await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:name});return}
     catch(e){if(e&&e.name==="AbortError")return}
