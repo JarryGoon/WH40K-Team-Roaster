@@ -93,6 +93,16 @@ h1 small{display:block;font:400 11px var(--f-mono);letter-spacing:.14em;color:va
 .tag.wl{background:var(--ink);color:var(--bg)}
 .tag.enh{background:transparent;border:1px solid var(--brass);color:var(--brass)}
 .gear{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.models{display:flex;flex-direction:column;gap:7px}
+.model{border-left:2px solid var(--line);padding-left:9px;min-width:0}
+.model.solo{border-left:0;padding-left:0}
+.models+.model.solo{border-left:2px solid var(--line);padding-left:9px;margin-top:7px}
+.mn{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0}
+.mn b{font-weight:700;overflow-wrap:anywhere}
+.mc{font:600 12.5px var(--f-mono);color:var(--accent);white-space:nowrap}
+.wl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.w{font-size:12px;color:var(--mute);background:var(--chip);border-radius:2px;padding:2px 7px;overflow-wrap:anywhere}
+.w em{font-style:normal;color:var(--ink);font-weight:600;font-family:var(--f-mono)}
 .teams{align-items:center}
 .teams{flex-wrap:wrap}
 .teams .add{margin-left:auto}
@@ -313,44 +323,109 @@ function normalize(t){
     .filter(l=>!/^(Exported with|내보낸 앱의 버전)/i.test(l))
     .join("\n");
 }
+/* 줄마다 들여쓰기·글머리표를 보존: 모델(상위)과 무장(하위)을 구분하는 데 씀 */
+function lineInfo(l){
+  const m=l.match(/^([ \t]*)(?:(\\?[•◦·]|-(?=\s))\s*)?(.*)$/);
+  const bc=(m[2]||"").replace("\\","");
+  return {ind:m[1].replace(/\t/g,"  ").length+(bc==="◦"?50:0),bul:!!bc,t:m[3].trim()};
+}
+const MODEL_KO=/^(.+?)\s+(\d+)x개$/;            // "Plague Marine 9x개"
+const COUNTED=/^(\d+)x\s+(.+)$/;                // "6x Calibanite Greatsword"
+const INLINE=/^(\d+)\s+(.+?)\s+with\s+(.+)$/i;   // "7 Incubi with klaive"
+function splitInline(s){return s.split(/\s*,\s*|\s+and\s+(?=[^,]*$)/i).map(x=>x.trim()).filter(Boolean)}
+function itemOf(t){
+  let m;
+  if(m=t.match(COUNTED))return {n:+m[1],name:m[2].trim()};
+  if(m=t.match(MODEL_KO))return {n:+m[2],name:m[1].trim()};
+  return {n:null,name:t};
+}
+function addW(list,w){const k=list.find(x=>x.name.toLowerCase()===w.name.toLowerCase());if(k){k.n=(k.n||0)+(w.n||0)||null}else list.push({name:w.name,n:w.n})}
+/* 같은 무장 조합을 쓰는 모델끼리 묶고 무장 개수를 합산 */
+function mergeModels(models){
+  const out=[];
+  for(const m of models){
+    const key=m.weapons.map(w=>w.name.toLowerCase()).sort().join("|");
+    const g=key&&out.find(o=>o.key===key);
+    if(g){const q=g.parts.find(x=>x.name===m.name);if(q)q.n=(q.n||0)+(m.n||0)||null;else g.parts.push({name:m.name,n:m.n});g.n=(g.n||0)+(m.n||0)||null;for(const w of m.weapons)addW(g.weapons,w)}
+    else out.push({key,parts:[{name:m.name,n:m.n}],n:m.n,weapons:m.weapons.map(w=>({...w}))});
+  }
+  // 여러 모델이 묶이면 이름 옆에 각 모델 수를 붙이고, 오른쪽에 합계
+  for(const o of out)o.names=o.parts.length>1?o.parts.map(q=>q.name+(q.n?` ×${q.n}`:"")):[o.parts[0].name];
+  for(const o of out)o.total=o.parts.length>1;
+  return out;
+}
+function unitDetail(u,lines){
+  const groups=[];
+  for(const L of lines){
+    const t=L.t;let m;
+    if(m=t.match(/^(?:Attached as|합류 방식)\s*:\s*(.*)$/i)){u.role=m[1];continue}
+    if(/^(Warlord|총사령관)$/i.test(t)){u.warlord=true;continue}
+    if(m=t.match(/^(?:Enhancements?|강화)\s*:\s*(.*)$/i)){u.enh.push(m[1]);continue}
+    if(m=t.match(/^(.+?)\s*\[\+\d+\s*(?:points|포인트)\]$/i)){u.enh.push(m[1]);continue}
+    u.gear.push(t);
+    if(L.bul||!groups.length)groups.push({ind:L.ind,items:[t]});
+    else groups[groups.length-1].items.push(t);
+  }
+  const structured=lines.some(L=>L.bul)||u.gear.some(t=>MODEL_KO.test(t)||INLINE.test(t));
+  if(!structured)return; // 들여쓰기 정보가 없는 텍스트는 예전처럼 한 줄로 표시
+  const models=[],wargear=[];let cur=null;
+  groups.forEach((g,k)=>{
+    const next=groups[k+1],parent=next&&next.ind>g.ind;
+    if(parent){for(const t of g.items){const it=itemOf(t);cur={name:it.name,n:it.n,weapons:[],ind:g.ind};models.push(cur)}return}
+    if(cur&&g.ind>cur.ind){for(const t of g.items)addW(cur.weapons,itemOf(t));return}
+    cur=null;
+    for(const t of g.items){
+      let m;
+      if(m=t.match(INLINE)){const n=+m[1];models.push({name:m[2].trim(),n,weapons:splitInline(m[3]).map(w=>({name:w,n}))});continue}
+      if(MODEL_KO.test(t)){const it=itemOf(t);models.push({name:it.name,n:it.n,weapons:[]});continue}
+      const it=itemOf(t);
+      if(it.n==null&&t.includes(","))for(const w of splitInline(t))addW(wargear,{name:w,n:1});
+      else addW(wargear,it);
+    }
+  });
+  u.models=mergeModels(models);u.wargear=wargear;
+}
 function parse(text){
-  const blocks=normalize(text).split(/\n\s*\n/).map(b=>b.split("\n").map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
+  const raw=String(text||"").replace(/\r\n?/g,"\n").split("\n").filter(l=>!/^\s*(Exported with|내보낸 앱의 버전)/i.test(l));
+  const blocks=[];let cb=[];
+  for(const l of raw){const L=lineInfo(l);if(!L.t){if(cb.length){blocks.push(cb);cb=[]}}else cb.push(L)}
+  if(cb.length)blocks.push(cb);
   const r={title:"",total:null,detachment:"",missionText:"",size:"",sub:[],headLines:[],sections:[],units:0};
   if(!blocks.length)return r;
-  const t=blocks[0][0].match(UNIT_RE);
-  r.title=t?t[1]:blocks[0][0];r.total=t?pts(t[2]):null;
-  const head=blocks[1]||[];
-  r.headLines=[...blocks[0].slice(1),...head];
+  const T=b=>b.map(L=>L.t);
+  const t=blocks[0][0].t.match(UNIT_RE);
+  r.title=t?t[1]:blocks[0][0].t;r.total=t?pts(t[2]):null;
+  const b0=T(blocks[0]),head=blocks[1]?T(blocks[1]):[];
+  r.headLines=[...b0.slice(1),...head];
   const dIdx=head.findIndex(l=>/Detachment Points|디태치먼트 포인트/i.test(l));
   r.detachment=dIdx>=0?head[dIdx].replace(/^Detachments?:\s*/i,"").replace(/\s*\([\d/]+\s*(Detachment Points|디태치먼트 포인트)\)/i,""):"";
   r.size=head[head.length-1]||"";
   r.missionText=head[head.length-2]||"";
-  r.sub=[...blocks[0].slice(1).filter(l=>!/^Battle Size/i.test(l)),...head.slice(0,dIdx>=0?dIdx:0)];
+  r.sub=[...b0.slice(1).filter(l=>!/^Battle Size/i.test(l)),...head.slice(0,dIdx>=0?dIdx:0)];
   let sec=null,group=null;
-  for(const b of blocks.slice(2)){
-    const um=b[0].match(UNIT_RE);
-    if(!um){
-      for(const line of b){
-        if(/^(Attached Unit|합류 유닛)\s*\d+/i.test(line)){
-          if(!sec){sec={name:"합류 유닛",items:[]};r.sections.push(sec)}
-          group={label:line.replace(/^Attached Unit/i,"합류 유닛"),units:[]};sec.items.push(group);
-        }else{
-          sec={name:/^(Attached Units|합류 유닛)$/i.test(line)?"합류 유닛":line,items:[]};r.sections.push(sec);group=null;
-        }
+  const unitStart=L=>UNIT_RE.test(L.t);
+  for(const blk of blocks.slice(2)){
+    // 블록 안에 유닛이 빈 줄 없이 이어져 있어도 나눔
+    let i=0;
+    while(i<blk.length&&!unitStart(blk[i])){
+      const line=blk[i].t;
+      if(/^(Attached Unit|합류 유닛)\s*\d+/i.test(line)){
+        if(!sec){sec={name:"합류 유닛",items:[]};r.sections.push(sec)}
+        group={label:line.replace(/^Attached Unit/i,"합류 유닛"),units:[]};sec.items.push(group);
+      }else{
+        sec={name:/^(Attached Units|합류 유닛)$/i.test(line)?"합류 유닛":line,items:[]};r.sections.push(sec);group=null;
       }
-      continue;
+      i++;
     }
-    const u={name:um[1],pts:pts(um[2]),role:"",warlord:false,enh:[],gear:[]};
-    for(const line of b.slice(1)){
-      let m;
-      if(m=line.match(/^(?:Attached as|합류 방식)\s*:\s*(.*)$/i))u.role=m[1];
-      else if(/^(Warlord|총사령관)$/i.test(line))u.warlord=true;
-      else if(m=line.match(/^(?:Enhancements?|강화)\s*:\s*(.*)$/i))u.enh.push(m[1]);
-      else u.gear.push(line);
+    while(i<blk.length){
+      const um=blk[i].t.match(UNIT_RE);let j=i+1;
+      while(j<blk.length&&!(unitStart(blk[j])&&blk[j].ind<=blk[i].ind))j++;
+      const u={name:um[1],pts:pts(um[2]),role:"",warlord:false,enh:[],gear:[],models:null,wargear:null};
+      unitDetail(u,blk.slice(i+1,j));
+      if(!sec){sec={name:"유닛",items:[]};r.sections.push(sec)}
+      if(group)group.units.push(u);else sec.items.push(u);
+      r.units++;i=j;
     }
-    if(!sec){sec={name:"유닛",items:[]};r.sections.push(sec)}
-    if(group)group.units.push(u);else sec.items.push(u);
-    r.units++;
   }
   return r;
 }
@@ -414,7 +489,16 @@ const chip=id=>{const m=MISSIONS.find(x=>x.id===id);return `<div class="mchips">
 const facOf=p=>p.faction||detectFaction(parse(p.text));
 function unitCard(u){
   const tags=[u.warlord?`<span class="tag wl">총사령관</span>`:"",u.role?`<span class="tag">${esc(roleKo(u.role))}</span>`:"",...u.enh.map(e=>`<span class="tag enh">강화 · ${esc(e)}</span>`)].join("");
-  return `<div class="unit"><div class="uh"><b>${esc(u.name)}</b><span class="p">${u.pts}pt</span></div>${tags?`<div class="tags">${tags}</div>`:""}${u.gear.length?`<div class="gear">${u.gear.map(esc).join(" · ")}</div>`:""}</div>`;
+  return `<div class="unit"><div class="uh"><b>${esc(u.name)}</b><span class="p">${u.pts}pt</span></div>${tags?`<div class="tags">${tags}</div>`:""}${loadoutHTML(u)}</div>`;
+}
+/* 모델(이름 ×수)과 그 모델의 무장(이름 ×총개수)을 나눠 표시 */
+const wtxt=w=>`${esc(w.name)}${w.n?` <em>×${w.n}</em>`:""}`;
+function loadoutHTML(u){
+  if(!u.models)return u.gear.length?`<div class="gear">${u.gear.map(esc).join(" · ")}</div>`:"";
+  let h="";
+  if(u.models.length)h+=`<div class="models">${u.models.map(m=>`<div class="model"><div class="mn"><b>${m.names.map(esc).join(" · ")}</b>${m.n?`<span class="mc">${m.total?"총 ":"×"}${m.n}</span>`:""}</div>${m.weapons.length?`<div class="wl">${m.weapons.map(w=>`<span class="w">${wtxt(w)}</span>`).join("")}</div>`:""}</div>`).join("")}</div>`;
+  if(u.wargear.length)h+=`<div class="model solo">${u.models.length?`<div class="mn"><b>공통 무장</b></div>`:""}<div class="wl">${u.wargear.map(w=>`<span class="w">${wtxt(w)}</span>`).join("")}</div></div>`;
+  return h;
 }
 
 function renderTeams(){
@@ -942,8 +1026,19 @@ async function drawRoster(p,teamName){
       x.font=`600 19px ${FB}`;let tx=0,tlines=tags.length?1:0;
       for(const [t] of tags){const tw=x.measureText(t).width+20;if(tx&&tx+tw>w-2*IN){tlines++;tx=0}tx+=tw+8}
       h+=tlines*34;
-      x.font=`400 21px ${FB}`;const gl=u.gear.length?wrapText(x,u.gear.join(" · "),w-2*IN):[];
-      h+=gl.length*30+(gl.length?6:0)+12;
+      // 모델 / 무장 줄 미리 계산
+      const lo=[];const wl=ws=>ws.map(q=>q.name+(q.n?` ×${q.n}`:"")).join(" · ");
+      if(u.models){
+        for(const m of u.models){
+          x.font=`700 22px ${FB}`;const nl=wrapText(x,m.names.join(" · ")+(m.n?(m.total?` (총 ${m.n})`:` ×${m.n}`):""),w-2*IN-16);
+          x.font=`400 20px ${FB}`;const ww=m.weapons.length?wrapText(x,wl(m.weapons),w-2*IN-16):[];
+          lo.push({nl,ww,bar:true});
+        }
+        if(u.wargear.length){x.font=`400 20px ${FB}`;lo.push({nl:u.models.length?["공통 무장"]:[],ww:wrapText(x,wl(u.wargear),w-2*IN-(u.models.length?16:0)),bar:u.models.length>0})}
+      }
+      x.font=`400 21px ${FB}`;const gl=!u.models&&u.gear.length?wrapText(x,u.gear.join(" · "),w-2*IN):[];
+      const loH=lo.reduce((a,o)=>a+o.nl.length*30+o.ww.length*28+8,0);
+      h+=gl.length*30+(gl.length?6:0)+loH+(lo.length?4:0)+12;
       box(X,y,w,h,IMG.bg,IMG.line);
       x.font=`500 22px ${FM}`;const pw=x.measureText(`${u.pts}pt`).width;
       txt(`${u.pts}pt`,X+w-IN,y+44,`500 22px ${FM}`,IMG.brass,"right");
@@ -963,6 +1058,13 @@ async function drawRoster(p,teamName){
       }
       if(tags.length)yy+=34;
       for(const l of gl){txt(l,X+IN,yy+24,`400 21px ${FB}`,IMG.mute);yy+=30}
+      for(const o of lo){
+        const oy=yy,ox=X+IN+(o.bar?16:0);
+        for(const l of o.nl){txt(l,ox,yy+24,`700 22px ${FB}`,IMG.ink);yy+=30}
+        for(const l of o.ww){txt(l,ox,yy+22,`400 20px ${FB}`,IMG.mute);yy+=28}
+        if(D&&o.bar){x.fillStyle=IMG.line;x.fillRect(X+IN,oy+4,3,yy-oy-4)}
+        yy+=8;
+      }
       y+=h;
     };
     for(const s of r.sections){
