@@ -237,6 +237,7 @@ header.top h1{min-width:0}
 .rp-h span{min-width:0;overflow-wrap:anywhere}
 .rp-h form{margin:0;flex:none}
 .rp-a{display:flex;gap:6px;flex:none}
+.stools{display:flex;gap:6px;margin:-4px 0 12px}
 .shead .acts{flex-wrap:wrap}
 .rp-b{overflow:auto;padding:16px;overscroll-behavior:contain}
 .rp-b .shead{margin-top:0}
@@ -431,8 +432,10 @@ function renderTools(){
     <button class="btn sm" data-act="new" type="button">+ 인원 추가</button>
     <label class="btn sm file">로스터 파일 넣기<input id="file" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label>
     <button class="btn sm" data-act="export" type="button" ${tm.players.length?"":"disabled"}>팀 내보내기</button>
+    <button class="btn sm" data-act="timg" type="button" ${tm.players.length?"":"disabled"}>팀 이미지</button>
     <span class="sp"></span><button class="btn ghost sm" data-act="rename" type="button">팀 이름 바꾸기</button>`:`
     <label class="btn sm file">로스터 파일 넣기<input id="file" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label>
+    <button class="btn sm" data-act="timg" type="button" ${tm.players.length?"":"disabled"}>팀 이미지</button>
     <span class="sp"></span><button class="btn ghost sm" data-act="rename" type="button">팀 이름 바꾸기</button><button class="btn danger sm" data-act="delteam" type="button">팀 삭제</button>`;
   $("#file").addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)importFiles(fs)});
 }
@@ -1000,6 +1003,84 @@ document.addEventListener("click",e=>{
   else if(a==="rimgsaved"){const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;const tm=S.sTeam==="opp"?m.opp:m.home;const ps=tm.players;exportRosterImage(ps[Math.max(0,Math.min(ps.length-1,S.sI|0))],tm.name)}
 });
 
+
+/* ---------- 팀 전체 로스터 이미지: 선수를 가로로 나란히 (세로로 길어지지 않게) ---------- */
+async function drawTeamImage(tm){
+  await fontsReady();
+  const ps=tm.players,n=ps.length,P=48,G=20;
+  const cols=n<=5?n:Math.ceil(n/Math.ceil(n/5));
+  const colW=Math.max(470,Math.floor((1080-2*P-(cols-1)*G)/Math.max(1,cols)));
+  const W=2*P+cols*colW+(cols-1)*G,IN=20;
+  const col=(x,D,p,X,Y,w)=>{
+    const r=parse(p.text);let y=Y+IN;
+    const txt=(t,tx,ty,font,color,align)=>{x.font=font;if(!D)return;x.fillStyle=color;x.textAlign=align||"left";x.fillText(t,tx,ty);x.textAlign="left"};
+    const cw=w-2*IN;
+    // 선수 · 팩션 · 총점
+    x.font=`600 40px ${FD}`;const tw=x.measureText(String(r.total??"—")).width;
+    txt(String(r.total??"—"),X+w-IN,y+38,`600 40px ${FD}`,IMG.brass,"right");
+    x.font=`700 30px ${FB}`;txt(fit(x,p.name,cw-tw-14),X+IN,y+32,`700 30px ${FB}`,IMG.ink);y+=44;
+    x.font=`400 21px ${FB}`;txt(fit(x,facOf(p),cw),X+IN,y+22,`400 21px ${FB}`,IMG.mute);y+=34;
+    if(D)drawChip(x,p.mission,X+IN,y);y+=46;
+    x.font=`600 23px ${FB}`;for(const l of wrapText(x,r.title||"로스터 없음",cw).slice(0,2)){txt(l,X+IN,y+24,`600 23px ${FB}`,IMG.ink);y+=30}
+    if(r.detachment){x.font=`400 19px ${FB}`;for(const l of wrapText(x,r.detachment,cw).slice(0,2)){txt(l,X+IN,y+22,`400 19px ${FB}`,IMG.mute);y+=26}}
+    y+=8;if(D){x.fillStyle=IMG.line;x.fillRect(X+IN,y,cw,2)}y+=14;
+    // 유닛 목록 (이름 + 포인트)
+    const line=(u,ix)=>{
+      x.font=`500 19px ${FM}`;const pw=x.measureText(`${u.pts}`).width;
+      txt(`${u.pts}`,X+w-IN,y+24,`500 19px ${FM}`,IMG.brass,"right");
+      const star=u.warlord?"★ ":"";
+      x.font=`500 21px ${FB}`;const nm=fit(x,star+u.name,cw-ix-pw-12);
+      if(D&&u.warlord){x.font=`500 21px ${FB}`;x.fillStyle=IMG.accent;x.fillText("★",X+IN+ix,y+24);const sw=x.measureText("★ ").width;x.fillStyle=IMG.ink;x.fillText(nm.slice(2),X+IN+ix+sw,y+24)}
+      else txt(nm,X+IN+ix,y+24,`500 21px ${FB}`,IMG.ink);
+      y+=31;
+      for(const e of u.enh){x.font=`400 17px ${FB}`;txt(fit(x,"+ "+e,cw-ix-6),X+IN+ix+6,y+18,`400 17px ${FB}`,IMG.brass);y+=24}
+    };
+    for(const s of r.sections){
+      x.font=`500 16px ${FM}`;txt(fit(x,s.name.toUpperCase(),cw),X+IN,y+18,`500 16px ${FM}`,IMG.mute);y+=26;
+      for(const it of s.items){
+        if(it.units){const gy=y;for(const u of it.units)line(u,16);if(D){x.fillStyle=IMG.mute;x.fillRect(X+IN+4,gy+6,3,y-gy-10)}}
+        else line(it,0);
+      }
+      y+=8;
+    }
+    return y-Y+IN-8;
+  };
+  const m=document.createElement("canvas").getContext("2d");
+  const hs=ps.map(p=>col(m,false,p,0,0,colW));
+  const rows=Math.ceil(n/Math.max(1,cols)),rowH=[];
+  for(let r=0;r<rows;r++)rowH.push(Math.max(...hs.slice(r*cols,(r+1)*cols)));
+  const headH=150,H=P+headH+rowH.reduce((a,b)=>a+b,0)+(rows-1)*G+60+P;
+  const c=document.createElement("canvas");c.width=W;c.height=Math.ceil(H);const x=c.getContext("2d");
+  x.fillStyle=IMG.bg;x.fillRect(0,0,W,H);
+  let y=P;
+  x.font=`500 22px ${FM}`;x.fillStyle=IMG.mute;x.fillText("WH40K TEAM EVENT · 팀 로스터",P,y+20);y+=40;
+  x.font=`700 52px ${FD}`;x.fillStyle=IMG.ink;x.fillText(fit(x,tm.name,W-2*P-300),P,y+50);
+  const tot=ps.reduce((a,p)=>a+(parse(p.text).total||0),0);
+  x.textAlign="right";x.font=`400 22px ${FB}`;x.fillStyle=IMG.mute;x.fillText(`${n}명 · 합계 ${tot}pt · ${fmtDate(Date.now()).slice(0,10)}`,W-P,y+46);x.textAlign="left";
+  y+=headH-40;
+  ps.forEach((p,k)=>{
+    const r=Math.floor(k/cols),cIdx=k%cols;
+    const X=P+cIdx*(colW+G),Y=P+headH+rowH.slice(0,r).reduce((a,b)=>a+b,0)+r*G;
+    x.fillStyle=IMG.panel;rrect(x,X,Y,colW,rowH[r],8);x.fill();
+    x.fillStyle=(MISSIONS.find(m=>m.id===p.mission)?IMG.m[p.mission][1]:IMG.line);x.fillRect(X,Y,colW,4);
+    col(x,true,p,X,Y,colW);
+  });
+  x.font=`400 20px ${FB}`;x.fillStyle=IMG.mute;x.fillText("WH40K Team Event · ★ 총사령관 · + 강화",P,H-P+6);
+  return c;
+}
+async function exportTeamImage(tm){
+  if(!tm||!tm.players.length){toast("내보낼 로스터가 없습니다");return}
+  toast("이미지를 만드는 중…");
+  const c=await drawTeamImage(tm);
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  saveBlob(blob,`WH40K-team-${fileTag(tm.name)}-${stamp()}.png`);toast(`${tm.name} 팀 로스터 이미지를 저장했습니다`);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;
+  if(b.dataset.act==="timg")exportTeamImage(team());
+  else if(b.dataset.act==="stimg"){const m=S.saved.find(x=>x.id===S.savedId);if(m)exportTeamImage(S.sTeam==="opp"?m.opp:m.home)}
+});
+
 async function exportImage(share,kind=S.gTab,home=homeTeam(),opp=curOpp(),game,when){
   if(!opp||!opp.players.length){toast("내보낼 내용이 없습니다");return}
   toast("이미지를 만드는 중…");
@@ -1109,7 +1190,7 @@ function renderSaved(){
       </article>`}).join("")}</div>`;
   }else{
     const tm=S.sTeam==="opp"?opp:home,ps=tm.players,i=Math.max(0,Math.min(ps.length-1,S.sI|0));
-    body=`<div class="teams" role="tablist" aria-label="팀 선택"><button role="tab" data-steam="home" aria-selected="${tm===home}">${esc(home.name)}<span>${home.players.length}명</span></button><button role="tab" data-steam="opp" aria-selected="${tm===opp}">${esc(opp.name)}<span>${opp.players.length}명</span></button></div>
+    body=`<div class="teams" role="tablist" aria-label="팀 선택"><button role="tab" data-steam="home" aria-selected="${tm===home}">${esc(home.name)}<span>${home.players.length}명</span></button><button role="tab" data-steam="opp" aria-selected="${tm===opp}">${esc(opp.name)}<span>${opp.players.length}명</span></button></div><div class="stools"><button class="btn sm" data-act="stimg" type="button" ${ps.length?"":"disabled"}>팀 이미지로 저장</button></div>
       <section class="index"><table><thead><tr><th>이름</th><th>팩션</th><th>병력 전개(Force Dispositions)</th><th>로스터</th><th class="pts">포인트</th></tr></thead><tbody>
       ${ps.map((p,k)=>{const r=parse(p.text);return `<tr data-si="${k}" aria-selected="${k===i}"><td class="nm"><button data-si="${k}" type="button">${esc(p.name)}</button></td><td>${esc(facOf(p))}</td><td>${chip(p.mission)}</td><td class="rn">${esc(r.title||"—")}</td><td class="pts">${r.total??""}</td></tr>`}).join("")||`<tr><td colspan="5" class="empty">로스터가 없습니다.</td></tr>`}
       </tbody></table></section>
