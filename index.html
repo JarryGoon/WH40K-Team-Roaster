@@ -236,6 +236,8 @@ header.top h1{min-width:0}
 .rp-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);font:600 14px var(--f-display);letter-spacing:.03em;color:var(--mute)}
 .rp-h span{min-width:0;overflow-wrap:anywhere}
 .rp-h form{margin:0;flex:none}
+.rp-a{display:flex;gap:6px;flex:none}
+.shead .acts{flex-wrap:wrap}
 .rp-b{overflow:auto;padding:16px;overscroll-behavior:contain}
 .rp-b .shead{margin-top:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:3px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
@@ -271,7 +273,7 @@ header.top h1{min-width:0}
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="rp" class="rpop" aria-labelledby="rp-t">
-  <div class="rp-h"><span id="rp-t"></span><form method="dialog"><button class="btn ghost sm" value="close">닫기</button></form></div>
+  <div class="rp-h"><span id="rp-t"></span><div class="rp-a"><button class="btn sm" data-act="rimgpop" type="button">이미지로 저장</button><form method="dialog"><button class="btn ghost sm" value="close">닫기</button></form></div></div>
   <div class="rp-b" id="rp-b"></div>
 </dialog>
 <dialog id="ask" class="ask" aria-labelledby="ask-t">
@@ -445,7 +447,7 @@ function renderDetail(){
   if(S.mode!=="view"){el.innerHTML=renderEditor();bindEditor();return}
   const p=team().players[S.i];
   if(!p){el.innerHTML=`<div class="empty">${team().id===HOME?"아직 본인팀 로스터가 없습니다. 위의 \"+ 인원 추가\"로 리스트 빌더에서 내보낸 텍스트를 붙여넣거나, \"로스터 파일 넣기\"로 팀 파일을 넣으세요.":"상대팀이 보내준 로스터 파일(.json)이나 리스트 빌더에서 내보낸 텍스트 파일(.txt)을 \"로스터 파일 넣기\"로 넣으면 로스터와 병력 전개를 볼 수 있습니다."}</div>`;return}
-  el.innerHTML=rosterBody(p,`<div class="acts"><button class="btn" data-act="edit" type="button">수정</button><button class="btn danger" data-act="del" type="button">${S.confirm==="del"?"정말 삭제":"삭제"}</button></div>`);
+  el.innerHTML=rosterBody(p,`<div class="acts"><button class="btn" data-act="edit" type="button">수정</button><button class="btn" data-act="rimg" type="button">이미지로 저장</button><button class="btn danger" data-act="del" type="button">${S.confirm==="del"?"정말 삭제":"삭제"}</button></div>`);
 }
 function rosterBody(p,acts){
   const r=parse(p.text);
@@ -792,7 +794,7 @@ document.addEventListener("click",e=>{
 /* 로스터 팝업 */
 function openRoster(p,teamName){
   const d=$("#rp");
-  $("#rp-t").textContent=`${teamName} · ${p.name}`;
+  $("#rp-t").textContent=`${teamName} · ${p.name}`;S.popRoster={p,team:teamName};
   $("#rp-b").innerHTML=rosterBody(p,"");
   if(d.showModal){d.showModal();$("#rp-b").scrollTop=0}
 }
@@ -904,6 +906,100 @@ async function drawImage(kind,home,opp,game=gameOf(opp),when=Date.now()){
   return out;
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
+
+/* ---------- 로스터 이미지 ---------- */
+async function drawRoster(p,teamName){
+  await fontsReady();
+  const r=parse(p.text),W=1080,P=56,IN=22;
+  const run=(x,D)=>{
+    let y=P;
+    const txt=(t,X,Y,font,color,align)=>{x.font=font;if(!D)return;x.fillStyle=color;x.textAlign=align||"left";x.fillText(t,X,Y);x.textAlign="left"};
+    const box=(X,Y,w,h,fill,stroke,dash)=>{if(!D)return;rrect(x,X,Y,w,h,6);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.setLineDash(dash||[]);x.strokeStyle=stroke;x.lineWidth=2;x.stroke();x.setLineDash([])}};
+    txt("WH40K TEAM EVENT · 로스터",P,y+20,`500 22px ${FM}`,IMG.mute);y+=48;
+    x.font=`500 24px ${FB}`;txt(fit(x,`${teamName} · ${p.name} · ${facOf(p)}`,W-2*P),P,y+24,`500 24px ${FB}`,IMG.mute);y+=44;
+    // 제목 + 총점
+    const ptsW=240;
+    x.font=`700 46px ${FD}`;const tl=wrapText(x,r.title||"로스터 없음",W-2*P-ptsW-20);
+    txt(r.total!=null?String(r.total):"—",W-P,y+64,`700 72px ${FD}`,IMG.brass,"right");
+    txt("POINTS",W-P,y+96,`500 20px ${FM}`,IMG.mute,"right");
+    let ty=y;for(const l of tl){txt(l,P,ty+46,`700 46px ${FD}`,IMG.ink);ty+=56}
+    y=Math.max(ty,y+104)+8;
+    // 병력 전개 + 디태치먼트 등
+    if(D)drawChip(x,p.mission,P,y);
+    x.font=`400 22px ${FB}`;
+    const info=[...r.sub,r.detachment,r.size].filter(Boolean).join(" · ");
+    const il=info?wrapText(x,info,W-2*P-chipW(x,p.mission)-16):[];
+    let iy=y;il.forEach((l,k)=>{txt(l,P+chipW(x,p.mission)+16,iy+26,`400 22px ${FB}`,IMG.mute);iy+=32});
+    y=Math.max(y+44,iy+8);
+    if(D){x.fillStyle=IMG.line;x.fillRect(P,y,W-2*P,2)}y+=26;
+    // 유닛 카드
+    const unit=(u,X,w)=>{
+      let h=16+36;
+      const tags=[...(u.warlord?[["총사령관","wl"]]:[]),...(u.role?[[roleKo(u.role),"role"]]:[]),...u.enh.map(e=>["강화 · "+e,"enh"])];
+      x.font=`600 19px ${FB}`;let tx=0,tlines=tags.length?1:0;
+      for(const [t] of tags){const tw=x.measureText(t).width+20;if(tx&&tx+tw>w-2*IN){tlines++;tx=0}tx+=tw+8}
+      h+=tlines*34;
+      x.font=`400 21px ${FB}`;const gl=u.gear.length?wrapText(x,u.gear.join(" · "),w-2*IN):[];
+      h+=gl.length*30+(gl.length?6:0)+12;
+      box(X,y,w,h,IMG.bg,IMG.line);
+      x.font=`500 22px ${FM}`;const pw=x.measureText(`${u.pts}pt`).width;
+      txt(`${u.pts}pt`,X+w-IN,y+44,`500 22px ${FM}`,IMG.brass,"right");
+      x.font=`700 28px ${FB}`;txt(fit(x,u.name,w-2*IN-pw-16),X+IN,y+44,`700 28px ${FB}`,IMG.ink);
+      let yy=y+16+36+6;tx=0;
+      for(const [t,k] of tags){
+        x.font=`600 19px ${FB}`;const tw=x.measureText(t).width+20;
+        if(tx&&tx+tw>w-2*IN){yy+=34;tx=0}
+        if(D){
+          const bx=X+IN+tx;
+          if(k==="wl"){x.fillStyle=IMG.ink;rrect(x,bx,yy,tw,28,3);x.fill();x.fillStyle=IMG.bg}
+          else if(k==="enh"){x.strokeStyle=IMG.brass;x.lineWidth=1.5;rrect(x,bx,yy,tw,28,3);x.stroke();x.fillStyle=IMG.brass}
+          else{x.fillStyle="#252C33";rrect(x,bx,yy,tw,28,3);x.fill();x.fillStyle=IMG.ink}
+          x.fillText(t,bx+10,yy+20);
+        }
+        tx+=tw+8;
+      }
+      if(tags.length)yy+=34;
+      for(const l of gl){txt(l,X+IN,yy+24,`400 21px ${FB}`,IMG.mute);yy+=30}
+      y+=h;
+    };
+    for(const s of r.sections){
+      txt(s.name.toUpperCase(),P,y+20,`500 20px ${FM}`,IMG.mute);
+      txt(`${sum(s.items)}pt`,W-P,y+20,`500 20px ${FM}`,IMG.mute,"right");y+=36;
+      for(const it of s.items){
+        if(it.units){
+          const gy=y;y+=46;
+          txt(`${it.label} · ${sum([it])}pt`,P+18,gy+32,`500 20px ${FM}`,IMG.mute);
+          for(const u of it.units){unit(u,P+16,W-2*P-32);y+=8}
+          y+=8;box(P,gy,W-2*P,y-gy,null,IMG.mute,[8,6]);y+=12;
+        }else{unit(it,P,W-2*P);y+=10}
+      }
+      y+=18;
+    }
+    if(!r.sections.length){txt("로스터 내용이 비어 있습니다.",P,y+26,`400 24px ${FB}`,IMG.mute);y+=50}
+    txt("WH40K Team Event",P,y+22,`400 20px ${FB}`,IMG.mute);y+=22+P;
+    return Math.ceil(y);
+  };
+  const H=run(document.createElement("canvas").getContext("2d"),false);
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle=IMG.bg;x.fillRect(0,0,W,H);run(x,true);
+  return c;
+}
+async function exportRosterImage(p,teamName){
+  if(!p){toast("내보낼 로스터가 없습니다");return}
+  toast("이미지를 만드는 중…");
+  const c=await drawRoster(p,teamName);
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  const name=`WH40K-roster-${fileTag(teamName)}-${fileTag(p.name)}-${stamp()}.png`;
+  saveBlob(blob,name);toast(`${p.name} 로스터 이미지를 저장했습니다`);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const a=b.dataset.act;
+  if(a==="rimg"){const tm=team();exportRosterImage(tm.players[S.i],tm.name)}
+  else if(a==="rimgpop"){if(S.popRoster)exportRosterImage(S.popRoster.p,S.popRoster.team)}
+  else if(a==="rimgsaved"){const m=S.saved.find(x=>x.id===S.savedId);if(!m)return;const tm=S.sTeam==="opp"?m.opp:m.home;const ps=tm.players;exportRosterImage(ps[Math.max(0,Math.min(ps.length-1,S.sI|0))],tm.name)}
+});
+
 async function exportImage(share,kind=S.gTab,home=homeTeam(),opp=curOpp(),game,when){
   if(!opp||!opp.players.length){toast("내보낼 내용이 없습니다");return}
   toast("이미지를 만드는 중…");
@@ -1017,7 +1113,7 @@ function renderSaved(){
       <section class="index"><table><thead><tr><th>이름</th><th>팩션</th><th>병력 전개(Force Dispositions)</th><th>로스터</th><th class="pts">포인트</th></tr></thead><tbody>
       ${ps.map((p,k)=>{const r=parse(p.text);return `<tr data-si="${k}" aria-selected="${k===i}"><td class="nm"><button data-si="${k}" type="button">${esc(p.name)}</button></td><td>${esc(facOf(p))}</td><td>${chip(p.mission)}</td><td class="rn">${esc(r.title||"—")}</td><td class="pts">${r.total??""}</td></tr>`}).join("")||`<tr><td colspan="5" class="empty">로스터가 없습니다.</td></tr>`}
       </tbody></table></section>
-      ${ps[i]?`<div class="sheet">${rosterBody(ps[i],"")}</div>`:""}`;
+      ${ps[i]?`<div class="sheet">${rosterBody(ps[i],`<div class="acts"><button class="btn" data-act="rimgsaved" type="button">이미지로 저장</button></div>`)}</div>`:""}`;
   }
   const r=resultOf(m);
   $("#saved").innerHTML=`<div class="backbar"><button class="btn ghost sm" data-act="home" type="button">← 매칭 목록</button><span class="sp"></span>
