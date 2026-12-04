@@ -18,7 +18,7 @@
 <style>
 /* Layout: auspex data-slate — player roster index on top (summary), selected player's roster below as unit cards grouped by section */
 :root{
-  --bg:#E6E9EC; --panel:#F5F6F7; --ink:#191D22; --mute:#5B6570; --line:#C6CDD4;
+  --bg:#E6E9EC; --panel:#F5F6F7; --ink:#191D22; --mute:#5B6570; --mute2:#3C4650; --line:#C6CDD4;
   --accent:#9E3424; --brass:#8A6A1E; --chip:#DCE1E6; --sel:#FFFFFF;
   --m-purge:#F4D3CE;--m-purge-ink:#8E2318;--m-hold:#D3EBD5;--m-hold-ink:#1F6330;--m-recon:#CDEFE6;--m-recon-ink:#0E6656;--m-disrupt:#D3E2F6;--m-disrupt-ink:#1E4F94;--m-assets:#F6EAB8;--m-assets-ink:#7A5A00;
   --f-display:"Chakra Petch","Noto Sans KR",system-ui,sans-serif;
@@ -26,12 +26,12 @@
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#111417; --panel:#1A1F24; --ink:#E3E7EA; --mute:#8E99A4; --line:#2E363E;
+  --bg:#111417; --panel:#1A1F24; --ink:#E3E7EA; --mute:#8E99A4; --mute2:#B4BDC6; --line:#2E363E;
   --accent:#D0573F; --brass:#C9A24B; --chip:#252C33; --sel:#232A31;
   --m-purge:#4A1F1A;--m-purge-ink:#F2A79A;--m-hold:#1C3B23;--m-hold-ink:#8FD49E;--m-recon:#133C35;--m-recon-ink:#7FDCC6;--m-disrupt:#1B2D4A;--m-disrupt-ink:#9DBEEE;--m-assets:#43391A;--m-assets-ink:#EBCF6A;
   color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#111417; --panel:#1A1F24; --ink:#E3E7EA; --mute:#8E99A4; --line:#2E363E;
+  --bg:#111417; --panel:#1A1F24; --ink:#E3E7EA; --mute:#8E99A4; --mute2:#B4BDC6; --line:#2E363E;
   --accent:#D0573F; --brass:#C9A24B; --chip:#252C33; --sel:#232A31;
   --m-purge:#4A1F1A;--m-purge-ink:#F2A79A;--m-hold:#1C3B23;--m-hold-ink:#8FD49E;--m-recon:#133C35;--m-recon-ink:#7FDCC6;--m-disrupt:#1B2D4A;--m-disrupt-ink:#9DBEEE;--m-assets:#43391A;--m-assets-ink:#EBCF6A;
   color-scheme:dark}
@@ -98,7 +98,7 @@ h1 small{display:block;font:400 11px var(--f-mono);letter-spacing:.14em;color:va
 .model.solo{border-left:0;padding-left:0}
 .models+.model.solo{border-left:2px solid var(--line);padding-left:9px;margin-top:7px}
 .mn{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0}
-.mn b{font-weight:700;overflow-wrap:anywhere}
+.mn b{font-weight:400;color:var(--mute2);overflow-wrap:anywhere}
 .mc{font:600 12.5px var(--f-mono);color:var(--accent);white-space:nowrap}
 .wl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .w{font-size:12px;color:var(--mute);background:var(--chip);border-radius:2px;padding:2px 7px;overflow-wrap:anywhere}
@@ -887,7 +887,7 @@ function openRoster(p,teamName){
 }
 $("#rp").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 /* ---------- 이미지로 내보내기 (캔버스에 직접 그림, 오프라인에서도 동작) ---------- */
-const IMG={bg:"#111417",panel:"#1A1F24",ink:"#E3E7EA",mute:"#8E99A4",line:"#2E363E",accent:"#D0573F",brass:"#C9A24B",
+const IMG={bg:"#111417",panel:"#1A1F24",ink:"#E3E7EA",mute:"#8E99A4",mute2:"#B4BDC6",line:"#2E363E",accent:"#D0573F",brass:"#C9A24B",
   m:{purge:["#4A1F1A","#F2A79A"],hold:["#1C3B23","#8FD49E"],recon:["#133C35","#7FDCC6"],disrupt:["#1B2D4A","#9DBEEE"],assets:["#43391A","#EBCF6A"]}};
 const FD='"Chakra Petch","Noto Sans KR",sans-serif',FB='"Noto Sans KR",sans-serif',FM='"IBM Plex Mono","Noto Sans KR",monospace';
 async function fontsReady(){
@@ -1030,7 +1030,7 @@ async function drawRoster(p,teamName){
       const lo=[];const wl=ws=>ws.map(q=>q.name+(q.n?` ×${q.n}`:"")).join(" · ");
       if(u.models){
         for(const m of u.models){
-          x.font=`700 22px ${FB}`;const nl=wrapText(x,m.names.join(" · ")+(m.n?(m.total?` (총 ${m.n})`:` ×${m.n}`):""),w-2*IN-16);
+          x.font=`400 22px ${FB}`;const nl=wrapText(x,m.names.join(" · ")+(m.n?(m.total?` (총 ${m.n})`:` ×${m.n}`):""),w-2*IN-16);
           x.font=`400 20px ${FB}`;const ww=m.weapons.length?wrapText(x,wl(m.weapons),w-2*IN-16):[];
           lo.push({nl,ww,bar:true});
         }
@@ -1060,7 +1060,7 @@ async function drawRoster(p,teamName){
       for(const l of gl){txt(l,X+IN,yy+24,`400 21px ${FB}`,IMG.mute);yy+=30}
       for(const o of lo){
         const oy=yy,ox=X+IN+(o.bar?16:0);
-        for(const l of o.nl){txt(l,ox,yy+24,`700 22px ${FB}`,IMG.ink);yy+=30}
+        for(const l of o.nl){txt(l,ox,yy+24,`400 22px ${FB}`,IMG.mute2);yy+=30}
         for(const l of o.ww){txt(l,ox,yy+22,`400 20px ${FB}`,IMG.mute);yy+=28}
         if(D&&o.bar){x.fillStyle=IMG.line;x.fillRect(X+IN,oy+4,3,yy-oy-4)}
         yy+=8;
