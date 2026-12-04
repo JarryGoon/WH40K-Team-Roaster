@@ -1055,8 +1055,7 @@ async function drawTeamImage(tm){
   let y=P;
   x.font=`500 22px ${FM}`;x.fillStyle=IMG.mute;x.fillText("WH40K TEAM EVENT · 팀 로스터",P,y+20);y+=40;
   x.font=`700 52px ${FD}`;x.fillStyle=IMG.ink;x.fillText(fit(x,tm.name,W-2*P-300),P,y+50);
-  const tot=ps.reduce((a,p)=>a+(parse(p.text).total||0),0);
-  x.textAlign="right";x.font=`400 22px ${FB}`;x.fillStyle=IMG.mute;x.fillText(`${n}명 · 합계 ${tot}pt · ${fmtDate(Date.now()).slice(0,10)}`,W-P,y+46);x.textAlign="left";
+  x.textAlign="right";x.font=`400 22px ${FB}`;x.fillStyle=IMG.mute;x.fillText(`${n}명 · ${fmtDate(Date.now()).slice(0,10)}`,W-P,y+46);x.textAlign="left";
   y+=headH-40;
   ps.forEach((p,k)=>{
     const r=Math.floor(k/cols),cIdx=k%cols;
